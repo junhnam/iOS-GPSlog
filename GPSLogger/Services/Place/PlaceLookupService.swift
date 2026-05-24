@@ -18,6 +18,12 @@ struct PlaceCandidate: Equatable {
     let address: String?
 }
 
+/// Sprint 7 Phase A メモ（S7-A3）:
+/// 本プロトコルは Phase B で `GooglePlacesProvider` を追加することで差し替え可能。
+/// AppDependencyContainer 側の DI 切替のみで Apple → Google → 別プロバイダの
+/// 切替が可能な設計を維持する。Apple 実装（PlaceLookupService）はリプレイス可能性の
+/// 核として Phase A 完了後も削除しない。
+
 /// PlaceLookupService の抽象化（S3-007 受け入れ条件）。
 ///
 /// 実装差し替えのモック化を可能にし、ネットワーク失敗時の挙動をユニットテストでカバーする。

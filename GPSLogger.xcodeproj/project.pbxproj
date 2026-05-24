@@ -100,6 +100,9 @@
 		248A73124C5B4A858C115C /* MapViewRealtimePinRenderingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 611627A7ACB14413A3A129 /* MapViewRealtimePinRenderingTests.swift */; };
 		S7A1001AA001B2C3D4E5F6 /* ApiUsageBudgetService.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A1001BB001B2C3D4E5F6 /* ApiUsageBudgetService.swift */; };
 		S7A1002AA001B2C3D4E5F6 /* ApiUsageBudgetServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A1002BB001B2C3D4E5F6 /* ApiUsageBudgetServiceTests.swift */; };
+		S7A3001AA001B2C3D4E5F6 /* RouteSnapperProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A3001BB001B2C3D4E5F6 /* RouteSnapperProtocol.swift */; };
+		S7A3002AA001B2C3D4E5F6 /* NoOpRouteSnapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A3002BB001B2C3D4E5F6 /* NoOpRouteSnapper.swift */; };
+		S7A3003AA001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A3003BB001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -207,6 +210,9 @@
 		FE71CA5F6AF0859C8D12A41D /* CloudStoragePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudStoragePickerView.swift; sourceTree = "<group>"; };
 		S7A1001BB001B2C3D4E5F6 /* ApiUsageBudgetService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApiUsageBudgetService.swift; sourceTree = "<group>"; };
 		S7A1002BB001B2C3D4E5F6 /* ApiUsageBudgetServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApiUsageBudgetServiceTests.swift; sourceTree = "<group>"; };
+		S7A3001BB001B2C3D4E5F6 /* RouteSnapperProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteSnapperProtocol.swift; sourceTree = "<group>"; };
+		S7A3002BB001B2C3D4E5F6 /* NoOpRouteSnapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoOpRouteSnapper.swift; sourceTree = "<group>"; };
+		S7A3003BB001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoOpRouteSnapperTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -318,6 +324,7 @@
 			isa = PBXGroup;
 			children = (
 				S7A1004BB001B2C3D4E5F6 /* Budget */,
+				S7A3007BB001B2C3D4E5F6 /* Route */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -488,12 +495,29 @@
 			path = Budget;
 			sourceTree = "<group>";
 		};
+		S7A3006BB001B2C3D4E5F6 /* Route */ = {
+			isa = PBXGroup;
+			children = (
+				S7A3001BB001B2C3D4E5F6 /* RouteSnapperProtocol.swift */,
+				S7A3002BB001B2C3D4E5F6 /* NoOpRouteSnapper.swift */,
+			);
+			path = Route;
+			sourceTree = "<group>";
+		};
 		S7A1004BB001B2C3D4E5F6 /* Budget */ = {
 			isa = PBXGroup;
 			children = (
 				S7A1002BB001B2C3D4E5F6 /* ApiUsageBudgetServiceTests.swift */,
 			);
 			path = Budget;
+			sourceTree = "<group>";
+		};
+		S7A3007BB001B2C3D4E5F6 /* Route */ = {
+			isa = PBXGroup;
+			children = (
+				S7A3003BB001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift */,
+			);
+			path = Route;
 			sourceTree = "<group>";
 		};
 		F9F7ED854D3D38DEF7554A74 /* Services */ = {
@@ -507,6 +531,7 @@
 				21473425FB53612465868811 /* Location */,
 				F056D3FE128F2568530B2C43 /* Persistence */,
 				9A65B92EE75410CFAD561391 /* Place */,
+				S7A3006BB001B2C3D4E5F6 /* Route */,
 				00286EBA3532B49942B31819 /* Storage */,
 				784ACB41A35091F335CE0C5E /* Trip */,
 			);
@@ -649,6 +674,8 @@
 				7C44F536BDDA5CC57F3E734B /* PinDetailView.swift in Sources */,
 				784CDF377C467CBB581037FF /* PinRecord.swift in Sources */,
 				399F5B44F7E5C0D6B7A54E6A /* PlaceLookupService.swift in Sources */,
+				S7A3001AA001B2C3D4E5F6 /* RouteSnapperProtocol.swift in Sources */,
+				S7A3002AA001B2C3D4E5F6 /* NoOpRouteSnapper.swift in Sources */,
 				8FEA8A98433FD285EFA9A860 /* RecordingToggleButton.swift in Sources */,
 				780AF3DB92FA59A47D2839C2 /* RetroactiveStayDetector.swift in Sources */,
 				310A9FC684206018CD088AFC /* RootView.swift in Sources */,
@@ -710,6 +737,7 @@
 				BC8364AD3E29A573A29086A7 /* TripRestoreTests.swift in Sources */,
 				7629FFEA70F84202B73D5C /* BatteryPolicyStayDetectorIntegrationTests.swift in Sources */,
 				248A73124C5B4A858C115C /* MapViewRealtimePinRenderingTests.swift in Sources */,
+				S7A3003AA001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
