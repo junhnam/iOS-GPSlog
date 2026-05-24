@@ -24,7 +24,7 @@
 
 ## In Progress
 
-- [ ] **S7-A2** (#54): 設定画面に「API 使用状況」セクション追加（使用量 / 上限 / 進捗バー + リセット UI） → **dev-2** / In Progress
+（なし）
 
 ---
 
@@ -36,6 +36,12 @@
   - `AppDependencyContainer.swift`（budgetService プロパティ追加 + DI init 引数追加）
   - `RootViewIntegrationTests.swift`（DI カバレッジテスト 2 件追加）
   - pbxproj にファイル登録済み
+- [x] **S7-A2** (#54): 設定画面に「API 使用状況」セクション追加（使用量 / 上限 / 進捗バー + リセット UI） → **dev-2** / Done（コミット: 34fe4e4）
+  - `SettingsView.swift`（apiBudgetSection + apiBudgetRow + limitBinding + アラート 2 種 + bodyに追加）
+  - `AppSettings.swift`（ApiBudgetPreset enum 追加）
+  - `ApiUsageBudgetService.swift`（BudgetedApi.displayName 追加）
+  - `RootView.swift`（SettingsView 呼び出しに budgetService 注入）
+  - `SettingsViewBudgetSectionTests.swift`（7テストケース / 新規 / pbxproj 登録済み）
 
 - [x] **S7-A3** (#55): 抽象化プロトコル整備（PlaceProvider 拡張 + RouteSnapperProtocol 新設 + NoOpRouteSnapper） → **dev-1** / Done
   - `RouteSnapperProtocol.swift`（Services/Route/ 新規 / Sendable 準拠 / Phase C 差し替えコメント明記）
