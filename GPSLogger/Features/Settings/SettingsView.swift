@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// 設定画面（S3-001 / S3-002 / S3-004 / S4-004 / S4-007 / S5-003 / S5-004）。
+/// 設定画面（S3-001 / S3-002 / S3-004 / S4-004 / S4-007 / S5-003 / S5-004 / S7-A2）。
 ///
 /// 構造:
 ///   - 「自宅」セクション: 登録済みの自宅情報表示 + 登録/解除ボタン（S3-002）
 ///   - 「記録モード」セクション: 常時 / トリガーの Picker（S3-004）
 ///   - 「カレンダー同期」セクション: 同期 ON/OFF + 対象カレンダー選択（S4-004）
 ///   - 「データ」セクション: クラウド同期先 + 自動同期 ON/OFF + エクスポート（S5-003/S5-004/S4-007）
+///   - 「API 使用状況」セクション: 月間使用量 / 上限 / 進捗バー + リセット UI（S7-A2）
 ///
 /// アーキテクチャ:
 ///   - `AppSettings` を `@Bindable` で受け取り、UI 操作で直接プロパティを更新
@@ -50,6 +51,11 @@ struct SettingsView: View {
     /// 設定画面から DBClearView に渡すために保持する。
     let tripRepository: TripRepository
 
+    /// API 月間バジェット制御サービス（S7-A2）。
+    /// 使用量 / 上限の参照および上限変更・カウンタリセットに使用する。
+    /// S7-A5 完了後に DI 経由の本格注入に切り替える。
+    let budgetService: ApiUsageBudgetService
+
     /// 自宅登録シートの開閉状態。
     @State private var showingHomeRegistration: Bool = false
 
@@ -59,12 +65,21 @@ struct SettingsView: View {
     /// 権限要求中の二重起動防止フラグ（S4-004）。
     @State private var isRequestingCalendarPermission: Bool = false
 
+    // MARK: - API 使用状況セクション用状態（S7-A2）
+
+    /// API 種別ごとのリセット確認アラート表示フラグ。nil = 表示しない。
+    @State private var resetConfirmationApi: BudgetedApi?
+
+    /// 全 API 一括リセットの確認アラート表示フラグ（S7-A2）。
+    @State private var showingResetAllConfirmation: Bool = false
+
     var body: some View {
         Form {
             homeSection
             recordingModeSection
             calendarSyncSection
             dataSection
+            apiBudgetSection
         }
         .navigationTitle("設定")
         .navigationBarTitleDisplayMode(.inline)
@@ -88,6 +103,44 @@ struct SettingsView: View {
                        Text(message)
                    }
                })
+        // S7-A2: 個別 API リセット確認アラート
+        .alert(
+            "カウンタをリセット",
+            isPresented: Binding(
+                get: { resetConfirmationApi != nil },
+                set: { if !$0 { resetConfirmationApi = nil } }
+            ),
+            actions: {
+                Button("リセット", role: .destructive) {
+                    if let api = resetConfirmationApi {
+                        budgetService.resetCounter(api: api)
+                    }
+                    resetConfirmationApi = nil
+                }
+                Button("キャンセル", role: .cancel) {
+                    resetConfirmationApi = nil
+                }
+            },
+            message: {
+                if let api = resetConfirmationApi {
+                    Text("\(api.displayName) の今月の使用カウントを 0 にリセットします。")
+                }
+            }
+        )
+        // S7-A2: 全 API 一括リセット確認アラート
+        .alert(
+            "全 API のカウンタをリセット",
+            isPresented: $showingResetAllConfirmation,
+            actions: {
+                Button("すべてリセット", role: .destructive) {
+                    budgetService.resetCounter(api: nil)
+                }
+                Button("キャンセル", role: .cancel) {}
+            },
+            message: {
+                Text("すべての API の今月の使用カウントを 0 にリセットします。")
+            }
+        )
     }
 
     // MARK: - 自宅セクション（S3-002）
@@ -328,6 +381,114 @@ struct SettingsView: View {
     private var cloudSyncToggleEnabled: Bool {
         settings.cloudProviderKind != nil
     }
+
+    // MARK: - API 使用状況セクション（S7-A2）
+
+    @ViewBuilder
+    private var apiBudgetSection: some View {
+        Section {
+            ForEach(BudgetedApi.allCases, id: \.self) { api in
+                apiBudgetRow(for: api)
+            }
+
+            // 全 API 一括リセットボタン
+            Button(role: .destructive) {
+                showingResetAllConfirmation = true
+            } label: {
+                HStack {
+                    Image(systemName: "arrow.counterclockwise.circle")
+                    Text("今月の全カウンタをリセット")
+                }
+            }
+            .accessibilityIdentifier("api_budget_reset_all_button")
+        } header: {
+            Text("API 使用状況")
+        } footer: {
+            Text("Google API の月間リクエスト数と上限を管理します。上限を超えると API が利用不可になります。")
+                .font(.footnote)
+        }
+    }
+
+    /// API 種別ごとの使用状況行ビュー（S7-A2）。
+    @ViewBuilder
+    private func apiBudgetRow(for api: BudgetedApi) -> some View {
+        let used  = budgetService.usage(for: api)
+        let lim   = budgetService.limit(for: api)
+        let ratio = lim > 0 ? min(Double(used) / Double(lim), 1.0) : 0.0
+        let isOver = used >= lim
+
+        VStack(alignment: .leading, spacing: 6) {
+            // API 名 + 使用量 / 上限
+            HStack {
+                if isOver {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .accessibilityLabel("上限到達")
+                }
+                Text(api.displayName)
+                    .font(.subheadline)
+                    .bold()
+                Spacer()
+                Text(usageText(used: used, limit: lim))
+                    .font(.caption)
+                    .foregroundStyle(isOver ? .red : .secondary)
+                    .accessibilityLabel("\(used) / \(lim) リクエスト")
+            }
+
+            // 進捗バー
+            ProgressView(value: ratio)
+                .tint(isOver ? .red : .blue)
+                .accessibilityLabel("\(api.displayName) 使用率 \(Int(ratio * 100)) パーセント")
+
+            // 上限値 Picker（プリセット選択）
+            Picker("上限", selection: limitBinding(for: api)) {
+                ForEach(ApiBudgetPreset.allCases, id: \.self) { preset in
+                    Text(preset.displayName).tag(preset.rawValue)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("api_budget_limit_picker_\(api.rawValue)")
+
+            // 個別リセットボタン
+            Button("今月のカウンタをリセット") {
+                resetConfirmationApi = api
+            }
+            .font(.footnote)
+            .foregroundStyle(.red)
+            .accessibilityIdentifier("api_budget_reset_button_\(api.rawValue)")
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// 使用量の表示文字列を生成する（S7-A2）。
+    /// 例: "1,234 / 3,000 req"
+    private func usageText(used: Int, limit: Int) -> String {
+        let usedStr  = Self.formatCount(used)
+        let limitStr = Self.formatCount(limit)
+        return "\(usedStr) / \(limitStr) req"
+    }
+
+    /// カウントを 3 桁カンマ区切り文字列に変換する（S7-A2）。
+    private static func formatCount(_ value: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+    }
+
+    /// Picker の選択値（Int）を ApiUsageBudgetService の上限値に双方向バインドする（S7-A2）。
+    /// プリセットに一致しない既存値は .standard（3000）にフォールバックする。
+    private func limitBinding(for api: BudgetedApi) -> Binding<Int> {
+        Binding(
+            get: {
+                // 現在の上限値をプリセット rawValue に正規化して返す
+                let current = budgetService.limit(for: api)
+                return ApiBudgetPreset.matching(value: current).rawValue
+            },
+            set: { newValue in
+                budgetService.setLimit(for: api, value: newValue)
+            }
+        )
+    }
 }
 
 #Preview {
@@ -347,7 +508,8 @@ struct SettingsView: View {
             exportTodayTrip: { nil },
             exportAllTrips: { nil },
             tripCount: { 0 },
-            tripRepository: repository
+            tripRepository: repository,
+            budgetService: ApiUsageBudgetService()
         )
     }
 }

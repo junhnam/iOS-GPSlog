@@ -12,6 +12,16 @@ enum BudgetedApi: String, CaseIterable, Sendable {
     case googlePlaces
     case googleRoads
     case other
+
+    /// 設定画面（S7-A2）で表示する日本語ラベル。
+    var displayName: String {
+        switch self {
+        case .googleMapsSDK: return "Google Maps SDK"
+        case .googlePlaces:  return "Google Places"
+        case .googleRoads:   return "Google Roads"
+        case .other:         return "その他"
+        }
+    }
 }
 
 // MARK: - ApiUsageBudgetService

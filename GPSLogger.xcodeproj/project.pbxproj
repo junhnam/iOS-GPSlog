@@ -103,6 +103,7 @@
 		S7A3001AA001B2C3D4E5F6 /* RouteSnapperProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A3001BB001B2C3D4E5F6 /* RouteSnapperProtocol.swift */; };
 		S7A3002AA001B2C3D4E5F6 /* NoOpRouteSnapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A3002BB001B2C3D4E5F6 /* NoOpRouteSnapper.swift */; };
 		S7A3003AA001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A3003BB001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift */; };
+		S7A2001AA001B2C3D4E5F6 /* SettingsViewBudgetSectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A2001BB001B2C3D4E5F6 /* SettingsViewBudgetSectionTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -213,6 +214,7 @@
 		S7A3001BB001B2C3D4E5F6 /* RouteSnapperProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteSnapperProtocol.swift; sourceTree = "<group>"; };
 		S7A3002BB001B2C3D4E5F6 /* NoOpRouteSnapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoOpRouteSnapper.swift; sourceTree = "<group>"; };
 		S7A3003BB001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoOpRouteSnapperTests.swift; sourceTree = "<group>"; };
+		S7A2001BB001B2C3D4E5F6 /* SettingsViewBudgetSectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewBudgetSectionTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -329,10 +331,27 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
+		S7A2002BB001B2C3D4E5F6 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				S7A2001BB001B2C3D4E5F6 /* SettingsViewBudgetSectionTests.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		S7A2003BB001B2C3D4E5F6 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				S7A2002BB001B2C3D4E5F6 /* Settings */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
 		767A0129FA89CCFF21363992 /* GPSLoggerTests */ = {
 			isa = PBXGroup;
 			children = (
 				S7A1005BB001B2C3D4E5F6 /* Services */,
+				S7A2003BB001B2C3D4E5F6 /* Features */,
 				A1B2C3D4E5F60004A1B2C3D4 /* AppDelegateInitializationTests.swift */,
 				78BCCAAEEE3DA047BCFF0FBA /* AppSettingsTests.swift */,
 				S6022BB0002A1B2C3D4E5F6 /* SceneDelegateConnectionTests.swift */,
@@ -738,6 +757,7 @@
 				7629FFEA70F84202B73D5C /* BatteryPolicyStayDetectorIntegrationTests.swift in Sources */,
 				248A73124C5B4A858C115C /* MapViewRealtimePinRenderingTests.swift in Sources */,
 				S7A3003AA001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift in Sources */,
+				S7A2001AA001B2C3D4E5F6 /* SettingsViewBudgetSectionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

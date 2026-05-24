@@ -89,7 +89,9 @@ struct RootView: View {
                     exportAllTrips: { try await Self.exportAllTrips() },
                     tripCount: { Self.persistedTripCount() },
                     // S6-003: DB クリア画面で使用する TripRepository を注入。
-                    tripRepository: dependencies.repository
+                    tripRepository: dependencies.repository,
+                    // S7-A2: API 使用状況セクション用バジェットサービスを注入。
+                    budgetService: dependencies.budgetService
                 )
             }
             .tabItem {

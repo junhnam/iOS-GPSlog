@@ -18,6 +18,30 @@ enum RecordingMode: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// API 月間リクエスト上限のプリセット値（S7-A2）。
+///
+/// SettingsView の Picker で選択可能な 4 段階。rawValue がリクエスト数。
+/// 永続化は ApiUsageBudgetService（UserDefaults）が担うため、
+/// AppSettings はプリセット値の定義のみを持つ。
+enum ApiBudgetPreset: Int, CaseIterable, Sendable {
+    case low      = 500
+    case medium   = 1000
+    case standard = 3000   // デフォルト
+    case high     = 5000
+
+    var displayName: String {
+        let formatted = self.rawValue >= 1000
+            ? "\(self.rawValue / 1000),\(String(format: "%03d", self.rawValue % 1000))"
+            : "\(self.rawValue)"
+        return "\(formatted) req"
+    }
+
+    /// ちょうど一致するプリセットを返す。一致しない場合は .standard を返す。
+    static func matching(value: Int) -> ApiBudgetPreset {
+        allCases.first { $0.rawValue == value } ?? .standard
+    }
+}
+
 /// クラウドストレージの保存先種別（S5-001 / S5-003 / S5-004 / S5-005）。
 ///
 /// - `googleDrive`: Google Drive（Sprint 5 Must。S5-001 で実装）
