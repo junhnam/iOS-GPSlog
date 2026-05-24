@@ -41,8 +41,10 @@ struct PinDetailView: View {
                             LabeledContent("店舗名", value: name)
                                 .accessibilityIdentifier("pin_detail_place_name")
                         } else {
+                            // POI 0 件 + 住所 fallback ケースは「失敗」ではなく「正常動作」のため、
+                            // 誤解を招く「取得失敗」から中立な表現に変更（S7-A6）
                             LabeledContent("店舗名") {
-                                Text("お店情報を取得中または取得失敗")
+                                Text("お店情報なし（住所のみ取得）")
                                     .foregroundStyle(.secondary)
                                     .italic()
                             }

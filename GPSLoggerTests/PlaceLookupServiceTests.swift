@@ -190,6 +190,49 @@ final class PlaceLookupServiceTests: XCTestCase {
         XCTAssertEqual(pin.placeURL?.absoluteString, "https://maps.apple.com/?q=Starbucks")
     }
 
+    // MARK: - S7-A6: 検索半径 + resultTypes 検証
+
+    /// S7-A6 テスト 1: searchSpanMeters が 300（半径約 150m）に設定されていることを検証。
+    /// PlaceLookupService が渡す MKCoordinateRegion の辺長を StubLocalSearcher で受け取り確認する。
+    func test_lookup_searchRegion_isSpan300_S7_A6() async {
+        var capturedRegion: MKCoordinateRegion?
+        let capturingSearcher = RegionCapturingSearcher(
+            onSearch: { region in capturedRegion = region },
+            result: .success([])
+        )
+        let stubGeo = StubGeocoder(result: .success(nil))
+        let sut = PlaceLookupService(poiSearcher: capturingSearcher, geocoder: stubGeo)
+
+        _ = await sut.lookup(
+            coordinate: CLLocationCoordinate2D(latitude: 35.658, longitude: 139.701)
+        )
+
+        let region = try! XCTUnwrap(capturedRegion)
+        XCTAssertEqual(region.span.latitudeDelta,
+                       MKCoordinateRegion(
+                           center: CLLocationCoordinate2D(latitude: 35.658, longitude: 139.701),
+                           latitudinalMeters: 300,
+                           longitudinalMeters: 300
+                       ).span.latitudeDelta,
+                       accuracy: 1e-6,
+                       "S7-A6: searchSpanMeters は 300 であること（半径約 150m）")
+    }
+
+    /// S7-A6 テスト 2: AppleLocalSearcher.makeRequest が resultTypes に .address を含むことを検証。
+    func test_appleLocalSearcher_makeRequest_includesAddress_S7_A6() {
+        let region = MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 35.658, longitude: 139.701),
+            latitudinalMeters: 300,
+            longitudinalMeters: 300
+        )
+        let request = AppleLocalSearcher.makeRequest(in: region)
+
+        XCTAssertTrue(request.resultTypes.contains(.pointOfInterest),
+                      "S7-A6: resultTypes に .pointOfInterest が含まれること")
+        XCTAssertTrue(request.resultTypes.contains(.address),
+                      "S7-A6: resultTypes に .address が含まれること（住所のみ登録店を救済）")
+    }
+
     // MARK: - S5-007: PinRecord.address 書き戻し
 
     /// (S5-007 ケース 1) MKLocalSearch ヒット時、PlaceCandidate.address が
@@ -309,6 +352,27 @@ private struct StubGeocoder: GeocoderPerforming {
 
 private enum StubError: Error {
     case network
+}
+
+/// S7-A6 テスト用: searchPOI(in:) に渡された MKCoordinateRegion をキャプチャするスタブ。
+/// @unchecked Sendable は nonisolated クロージャのキャプチャを許容するための回避措置。
+/// テストの `capturedRegion` は @MainActor 内で参照するため実際には安全。
+private final class RegionCapturingSearcher: LocalSearchPerforming, @unchecked Sendable {
+    private let onSearch: (MKCoordinateRegion) -> Void
+    private let outcome: StubLocalSearcher.Outcome
+
+    init(onSearch: @escaping (MKCoordinateRegion) -> Void, result: StubLocalSearcher.Outcome) {
+        self.onSearch = onSearch
+        self.outcome = result
+    }
+
+    func searchPOI(in region: MKCoordinateRegion) async throws -> [PlaceCandidate] {
+        onSearch(region)
+        switch outcome {
+        case .success(let candidates): return candidates
+        case .failure(let err): throw err
+        }
+    }
 }
 
 /// LocationService のテストで使う、最小の PlaceProviderProtocol 実装。

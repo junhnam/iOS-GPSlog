@@ -1,14 +1,14 @@
-# Sprint 7 Board（Phase A: Google API セーフティ土台）
+# Sprint 7 Board（Phase A: Google API セーフティ土台 + Phase A.5: 実機補修）
 
 ## Sprint Goal
 
 > **Google API を安全に統合するためのセーフティ土台を完成させる。Phase A 完了後、jun さんの承認を得て Phase B (Places API) / Phase C (Roads API) に進む**
 
 期間: 2026-05-24 開始（Sprint 6 クローズ直後 / Sprint 7 を Phase A として正式着手）
-フェーズ: **development**（planning 完了 / Dev 着手可）
-方針: Phase 分け採用（A → B → C → D 順次 / 課金リスクゼロ原則）
+フェーズ: **development**（Phase A コード完了 / Phase A.5 着手中 / S7-A6 = 実機運用フィードバック補修）
+方針: Phase 分け採用（A → A.5 → B → C → D 順次 / 課金リスクゼロ原則）
 
-> **Phase A 重要原則**: Google API は 1 リクエストも呼ばない。既存 286 テストの回帰 0 件。既存 Apple 実装は削除・改変禁止（リプレイス可能性の核）。
+> **Phase A / A.5 重要原則**: Google API は 1 リクエストも呼ばない。既存 313 テストの回帰 0 件。既存 Apple 実装は削除・改変禁止（リプレイス可能性の核）。
 
 ---
 
@@ -19,12 +19,13 @@
 - [~] **S7-A2** (#54): 設定画面に「API 使用状況」セクション追加（使用量 / 上限 / 進捗バー + リセット UI） → **dev-2** / In Progress / M（Phase 1 / 着手順序 #2 / 並列 / `SettingsView.swift` + `AppSettings.swift` 拡張 + ApiBudgetPreset enum + Picker + confirmation alert）
 - [x] **S7-A4** (#56): 既存 Apple 実装を新プロトコル形式で整理（挙動変更なし / リグレッション禁止） → **dev-2** / Done（コミット: 7d118af）
 - [x] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入（上限到達時の挙動明文化 + フェイルセーフ） → **dev-1** / Done（コミット: a09db40）
+- [~] **S7-A6** (#58): PlaceLookupService の POI 検索条件を改善（半径拡大 + 住所結果許可 + 表示文言改善） → **dev-1** / Must / S（Phase A.5 / 実機 11/11 全滅補修 / `Services/Place/PlaceLookupService.swift` searchSpanMeters 100→300 + AppleLocalSearcher resultTypes [.pointOfInterest, .address] + `Features/Map/PinDetailView.swift` 文言改善 + 新規テスト 2 件）**[In Progress]**
 
 ---
 
 ## In Progress
 
-（なし）
+- [~] **S7-A6** (#58): PlaceLookupService の POI 検索条件を改善 → **dev-1** / In Progress
 
 ---
 
@@ -146,13 +147,13 @@
 
 | 項目 | 目標値 | 現状 |
 |---|---|---|
-| チケット完了率 | 5/5 (100%) | 0/5 (0%) |
-| ユニットテスト pass 数 | 約 300 件（286 + 新規 +10〜15） | 286/286（Sprint 6 末） |
-| ビルド warning | 0 | 0（Sprint 6 末） |
-| ビルド error | 0 | 0（Sprint 6 末） |
-| 既存 286 テスト回帰 | 0 件（絶対条件） | 0 件 |
-| **Google API リクエスト発行数** | **0**（絶対条件） | 0 |
-| DI カバレッジテスト | 2 件追加（S7-A1 + S7-A5） | 0 |
+| チケット完了率（Phase A + A.5） | 6/6 (100%) | 5/6 (83% / Phase A コード完了 / S7-A6 着手前) |
+| ユニットテスト pass 数 | 約 315 件（313 + S7-A6 新規 +2） | 313/313（Phase A コード完了時点） |
+| ビルド warning | 0 | 0（Phase A コード完了時点） |
+| ビルド error | 0 | 0（Phase A コード完了時点） |
+| 既存 313 テスト回帰 | 0 件（絶対条件） | 0 件 |
+| **Google API リクエスト発行数** | **0**（絶対条件 / Phase A.5 でも継続） | 0 |
+| DI カバレッジテスト | 2 件追加（S7-A1 + S7-A5） | 2 件 |
 
 ---
 

@@ -73,7 +73,7 @@ protocol PlaceProviderProtocol: Sendable {
 /// `AppDependencyContainer` の DI 切替のみで Apple 実装に瞬時に戻せる。
 ///
 /// 設計方針:
-///   - 半径 50m の正方形領域を `MKCoordinateRegion` で構築し POI のみを検索
+///   - 半径約 150m の正方形領域を `MKCoordinateRegion` で構築し POI + 住所を検索（S7-A6 拡大）
 ///   - 結果 0 件のときは `MKReverseGeocodingRequest` で住所だけ取得し fallback（S4-001）
 ///   - MKLocalSearch / MKReverseGeocodingRequest のレート制限・ネットワーク失敗時は throw せず nil 化
 ///   - `Sendable` 準拠の `actor` ではなく struct + async でシンプルに（状態を持たない）
@@ -82,8 +82,10 @@ protocol PlaceProviderProtocol: Sendable {
 /// PinRecord.placeName / placeURL に書き戻す。
 struct PlaceLookupService: PlaceProviderProtocol {
     /// 検索する正方形領域のひとつの辺の長さ（メートル）。
-    /// 受け入れ条件「半径 50m」の正方形版（`MKCoordinateRegion` は矩形指定）。
-    private static let searchSpanMeters: CLLocationDistance = 100
+    /// 半径約 150m の正方形版（S7-A6 拡大）。
+    /// S6-012 で StayDetector を 100m radius に拡大した整合 /
+    /// 駐車場→店、大型店内 GPS ジッターを救済 / S7-A6。
+    private static let searchSpanMeters: CLLocationDistance = 300
 
     /// POI 検索担当。テスト時は差し替え可能。既定は MapKit の MKLocalSearch を呼ぶ実装。
     private let poiSearcher: any LocalSearchPerforming
@@ -190,10 +192,7 @@ protocol LocalSearchPerforming: Sendable {
 /// （ios26-api-changes.md #1 参照）。
 struct AppleLocalSearcher: LocalSearchPerforming {
     func searchPOI(in region: MKCoordinateRegion) async throws -> [PlaceCandidate] {
-        let request = MKLocalSearch.Request()
-        request.region = region
-        request.resultTypes = .pointOfInterest
-
+        let request = Self.makeRequest(in: region)
         let search = MKLocalSearch(request: request)
         let response = try await search.start()
         return response.mapItems.map { item in
@@ -201,6 +200,16 @@ struct AppleLocalSearcher: LocalSearchPerforming {
                            url: item.url,
                            address: item.address?.fullAddress)
         }
+    }
+
+    /// `MKLocalSearch.Request` の組み立て純関数（テスト検証用に切り出し）。
+    /// 住所のみ登録の小規模店もヒット可能にする / S7-A6。
+    static func makeRequest(in region: MKCoordinateRegion) -> MKLocalSearch.Request {
+        let request = MKLocalSearch.Request()
+        request.region = region
+        // 住所のみ登録の小規模店もヒット可能にする / S7-A6
+        request.resultTypes = [.pointOfInterest, .address]
+        return request
     }
 }
 
