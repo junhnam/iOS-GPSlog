@@ -19,13 +19,13 @@
 - [~] **S7-A2** (#54): 設定画面に「API 使用状況」セクション追加（使用量 / 上限 / 進捗バー + リセット UI） → **dev-2** / In Progress / M（Phase 1 / 着手順序 #2 / 並列 / `SettingsView.swift` + `AppSettings.swift` 拡張 + ApiBudgetPreset enum + Picker + confirmation alert）
 - [x] **S7-A4** (#56): 既存 Apple 実装を新プロトコル形式で整理（挙動変更なし / リグレッション禁止） → **dev-2** / Done（コミット: 7d118af）
 - [x] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入（上限到達時の挙動明文化 + フェイルセーフ） → **dev-1** / Done（コミット: a09db40）
-- [~] **S7-A6** (#58): PlaceLookupService の POI 検索条件を改善（半径拡大 + 住所結果許可 + 表示文言改善） → **dev-1** / Must / S（Phase A.5 / 実機 11/11 全滅補修 / `Services/Place/PlaceLookupService.swift` searchSpanMeters 100→300 + AppleLocalSearcher resultTypes [.pointOfInterest, .address] + `Features/Map/PinDetailView.swift` 文言改善 + 新規テスト 2 件）**[In Progress]**
+- [x] **S7-A6** (#58): PlaceLookupService の POI 検索条件を改善（半径拡大 + 住所結果許可 + 表示文言改善） → **dev-1** / Done（コミット: e0bfcce）
 
 ---
 
 ## In Progress
 
-- [~] **S7-A6** (#58): PlaceLookupService の POI 検索条件を改善 → **dev-1** / In Progress
+（なし）
 
 ---
 
@@ -64,6 +64,12 @@
   - `RootViewIntegrationTests.swift`（DI カバレッジ 2テスト追加 / S7-A5 拡張）
   - pbxproj に BudgetGatedProviderTests.swift 登録済み
   - **Phase A complete**: Google API リクエスト 0 件 / S7-A3・S7-A4 コメント破壊なし
+
+- [x] **S7-A6** (#58): PlaceLookupService の POI 検索条件を改善（半径拡大 + 住所結果許可 + 表示文言改善） → **dev-1** / Done（コミット: e0bfcce）
+  - `PlaceLookupService.swift`（searchSpanMeters 100→300 / docstring「半径 50m」→「半径約 150m」更新 / AppleLocalSearcher.makeRequest 純関数切り出し / resultTypes [.pointOfInterest, .address]）
+  - `PinDetailView.swift`（フォールバック文言「お店情報を取得中または取得失敗」→「お店情報なし（住所のみ取得）」）
+  - `PlaceLookupServiceTests.swift`（S7-A6 テスト 2 件追加: searchSpanMeters=300 検証 + resultTypes .address 含む検証）
+  - **Phase A.5 complete**: Google API リクエスト 0 件 / 実機 11/11 全滅問題の修正
 
 ---
 
