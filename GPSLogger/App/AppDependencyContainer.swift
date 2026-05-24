@@ -41,6 +41,23 @@ final class AppDependencyContainer {
     let retroactiveStayDetector: RetroactiveStayDetector
     /// API 月間バジェット制御サービス（S7-A1）。
     let budgetService: ApiUsageBudgetService
+
+    // MARK: - Place / Route Providers (S7-A5)
+
+    /// 場所情報プロバイダ（S7-A5）。
+    ///
+    /// Phase A デフォルト: `PlaceLookupService`（Apple 実装 / Budget なし）。
+    /// Phase B 切替点: `GooglePlacesProvider(budgetService: budgetService)` に差し替える。
+    /// 切替は `AppDependencyContainer.init` の `placeProvider` プロパティ初期化行のみ変更すればよい。
+    let placeProvider: any PlaceProviderProtocol
+
+    /// 経路スナッパー（S7-A5）。
+    ///
+    /// Phase A デフォルト: `NoOpRouteSnapper`（入力をそのまま返す / Budget なし）。
+    /// Phase C 切替点: `GoogleRoadsSnapper(budgetService: budgetService)` に差し替える。
+    /// 切替は `AppDependencyContainer.init` の `routeSnapper` プロパティ初期化行のみ変更すればよい。
+    let routeSnapper: any RouteSnapperProtocol
+
     let locationService: LocationService
 
     // MARK: - Providers (for SettingsView closures)
@@ -71,11 +88,17 @@ final class AppDependencyContainer {
     ///     本番と同インタフェースの GoogleDriveSyncService を受け取る形で統一する）。
     ///   - databaseAutoCleanupService: DB 自動消去サービス（S6-004）。nil = デフォルト実装を使う。
     ///   - budgetService: API 月間バジェット制御サービス（S7-A1）。nil = デフォルト実装を使う。
+    ///   - placeProvider: 場所情報プロバイダ（S7-A5）。nil = PlaceLookupService（Apple 実装）を使う。
+    ///     Phase B で GooglePlacesProvider に切り替える場合はこの引数に差し込む。
+    ///   - routeSnapper: 経路スナッパー（S7-A5）。nil = NoOpRouteSnapper を使う。
+    ///     Phase C で GoogleRoadsSnapper に切り替える場合はこの引数に差し込む。
     init(modelContainer: ModelContainer,
          settings: AppSettings,
          googleDriveService: GoogleDriveSyncService,
          databaseAutoCleanupService: DatabaseAutoCleanupService? = nil,
-         budgetService: ApiUsageBudgetService? = nil) {
+         budgetService: ApiUsageBudgetService? = nil,
+         placeProvider: (any PlaceProviderProtocol)? = nil,
+         routeSnapper: (any RouteSnapperProtocol)? = nil) {
         self.modelContainer = modelContainer
 
         let context = modelContainer.mainContext
@@ -101,12 +124,20 @@ final class AppDependencyContainer {
         // S7-A1: ApiUsageBudgetService。差し込み引数があればそちらを使い、
         // なければデフォルト実装（UserDefaults.standard）を生成する。
         let budgetSvc = budgetService ?? ApiUsageBudgetService()
+        // S7-A5: PlaceProvider。差し込み引数があればそちらを使い、
+        // なければ Apple 実装（PlaceLookupService）を使う。
+        // Phase B 切替点: placeProvider に GooglePlacesProvider(budgetService: budgetSvc) を渡す。
+        let resolvedPlaceProvider: any PlaceProviderProtocol = placeProvider ?? placeLookupService
+        // S7-A5: RouteSnapper。差し込み引数があればそちらを使い、
+        // なければ NoOpRouteSnapper（素通し実装）を使う。
+        // Phase C 切替点: routeSnapper に GoogleRoadsSnapper(budgetService: budgetSvc) を渡す。
+        let resolvedRouteSnapper: any RouteSnapperProtocol = routeSnapper ?? NoOpRouteSnapper()
         // S6-010: RetroactiveStayDetector。デフォルト config（radius=30m / minDuration=600s）で生成。
         let retroactiveDetector = RetroactiveStayDetector()
         let locationService = LocationService(
             repository: repository,
             retroactiveStayDetector: retroactiveDetector,
-            placeProvider: placeLookupService,
+            placeProvider: resolvedPlaceProvider,
             appSettings: settings,
             calendarSync: calendarService,
             cloudUploadCoordinator: coordinator,
@@ -122,6 +153,8 @@ final class AppDependencyContainer {
         self.cloudUploadCoordinator = coordinator
         self.databaseAutoCleanupService = cleanupService
         self.budgetService = budgetSvc
+        self.placeProvider = resolvedPlaceProvider
+        self.routeSnapper = resolvedRouteSnapper
         self.retroactiveStayDetector = retroactiveDetector
         self.locationService = locationService
         self.providers = providers

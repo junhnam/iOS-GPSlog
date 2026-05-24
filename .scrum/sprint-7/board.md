@@ -17,18 +17,22 @@
 - [x] **S7-A1** (#53): ApiUsageBudgetService 新設（API 種別ごとに月間リクエスト数カウント + 上限制御） → **dev-1** / Must / M（Phase 0 / 着手順序 #1 / `Services/Budget/ApiUsageBudgetService.swift` 新規 + UserDefaults 永続化 + 月初リセット + Swift 6 strict concurrency 準拠 + 単体テスト 3 シナリオ + DI カバレッジ）→ Done
 - [ ] **S7-A3** (#55): 抽象化プロトコル整備（PlaceProvider 拡張 + RouteSnapperProtocol 新設 + NoOpRouteSnapper） → **dev-1** / Must / S（Phase 1 / 着手順序 #2 / `Services/Route/RouteSnapperProtocol.swift` + `Services/Route/NoOpRouteSnapper.swift` 新規 + PlaceProviderProtocol コメント追記 + 単体テスト 3 シナリオ）
 - [~] **S7-A2** (#54): 設定画面に「API 使用状況」セクション追加（使用量 / 上限 / 進捗バー + リセット UI） → **dev-2** / In Progress / M（Phase 1 / 着手順序 #2 / 並列 / `SettingsView.swift` + `AppSettings.swift` 拡張 + ApiBudgetPreset enum + Picker + confirmation alert）
-- [ ] **S7-A4** (#56): 既存 Apple 実装を新プロトコル形式で整理（挙動変更なし / リグレッション禁止） → **dev-2** / Must / S（Phase 2 / 着手順序 #3 / S7-A3 完了後 / `PlaceLookupService.swift` の AppleLocalSearcher / AppleGeocoder / PlaceLookupService に docstring 追記のみ / 既存 286 テスト全件 pass 絶対条件）
-- [ ] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入（上限到達時の挙動明文化 + フェイルセーフ） → **dev-1** / Must / M（Phase 2 / 着手順序 #4 / S7-A1 + S7-A3 + S7-A4 完了後 / `AppDependencyContainer.swift` 拡張 + PlaceProvider / RouteSnapper docstring 拡張 + モックテスト + DI カバレッジ / **Google API は 1 リクエストも呼ばない**）
+- [x] **S7-A4** (#56): 既存 Apple 実装を新プロトコル形式で整理（挙動変更なし / リグレッション禁止） → **dev-2** / Done（コミット: 7d118af）
+- [~] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入（上限到達時の挙動明文化 + フェイルセーフ） → **dev-1** / In Progress / M（Phase 2 / 着手順序 #4 / S7-A1 + S7-A3 + S7-A4 完了後 / `AppDependencyContainer.swift` 拡張 + PlaceProvider / RouteSnapper docstring 拡張 + モックテスト + DI カバレッジ / **Google API は 1 リクエストも呼ばない**）
 
 ---
 
 ## In Progress
 
-（なし）
+- [~] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入 → **dev-1** / In Progress
 
 ---
 
 ## Done
+
+- [x] **S7-A4** (#56): 既存 Apple 実装を新プロトコル形式で整理（挙動変更なし / リグレッション禁止） → **dev-2** / Done（コミット: 7d118af）
+  - `PlaceLookupService.swift`（PlaceLookupService / AppleLocalSearcher / AppleGeocoder に docstring 追記 / コードロジック変更なし）
+  - S7-A3 で追加された PlaceProviderProtocol 直前コメント（21-25行）は破壊なし
 
 - [x] **S7-A1** (#53): ApiUsageBudgetService 新設（API 種別ごとに月間リクエスト数カウント + 上限制御） → **dev-1** / Done
   - `ApiUsageBudgetService.swift` + `BudgetedApi` enum（Services/Budget/ 新規）

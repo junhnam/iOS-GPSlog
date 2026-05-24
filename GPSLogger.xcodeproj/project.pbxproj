@@ -104,6 +104,7 @@
 		S7A3002AA001B2C3D4E5F6 /* NoOpRouteSnapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A3002BB001B2C3D4E5F6 /* NoOpRouteSnapper.swift */; };
 		S7A3003AA001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A3003BB001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift */; };
 		S7A2001AA001B2C3D4E5F6 /* SettingsViewBudgetSectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A2001BB001B2C3D4E5F6 /* SettingsViewBudgetSectionTests.swift */; };
+		S7A5001AA001B2C3D4E5F6 /* BudgetGatedProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A5001BB001B2C3D4E5F6 /* BudgetGatedProviderTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -215,6 +216,7 @@
 		S7A3002BB001B2C3D4E5F6 /* NoOpRouteSnapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoOpRouteSnapper.swift; sourceTree = "<group>"; };
 		S7A3003BB001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoOpRouteSnapperTests.swift; sourceTree = "<group>"; };
 		S7A2001BB001B2C3D4E5F6 /* SettingsViewBudgetSectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewBudgetSectionTests.swift; sourceTree = "<group>"; };
+		S7A5001BB001B2C3D4E5F6 /* BudgetGatedProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetGatedProviderTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -527,6 +529,7 @@
 			isa = PBXGroup;
 			children = (
 				S7A1002BB001B2C3D4E5F6 /* ApiUsageBudgetServiceTests.swift */,
+				S7A5001BB001B2C3D4E5F6 /* BudgetGatedProviderTests.swift */,
 			);
 			path = Budget;
 			sourceTree = "<group>";
@@ -758,6 +761,7 @@
 				248A73124C5B4A858C115C /* MapViewRealtimePinRenderingTests.swift in Sources */,
 				S7A3003AA001B2C3D4E5F6 /* NoOpRouteSnapperTests.swift in Sources */,
 				S7A2001AA001B2C3D4E5F6 /* SettingsViewBudgetSectionTests.swift in Sources */,
+				S7A5001AA001B2C3D4E5F6 /* BudgetGatedProviderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

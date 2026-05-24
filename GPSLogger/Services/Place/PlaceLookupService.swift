@@ -29,12 +29,39 @@ struct PlaceCandidate: Equatable {
 /// 実装差し替えのモック化を可能にし、ネットワーク失敗時の挙動をユニットテストでカバーする。
 /// 純関数的なインタフェースだが、内部実装は Apple MapKit / CoreLocation の async API を呼ぶため
 /// `async throws` で揃える。
+///
+/// Sprint 7 Phase A 拡張（S7-A5）— 上限到達時の挙動契約:
+///   - 将来の Google 実装（Phase B で追加予定の `GooglePlacesProvider`）は、
+///     `ApiUsageBudgetService` を `init(budgetService: ApiUsageBudgetService)` で受け取ること。
+///   - `lookup(coordinate:)` 内で `budgetService.canUse(api: .googlePlaces)` が
+///     `false` を返した場合は、即座に `nil` を返し Google Places API への実リクエストを
+///     発行してはならない。
+///   - 上限到達時の `nil` 戻り値は既存の `PlaceLookupService` の fallback 設計
+///     （POI ヒット 0 件 → 逆ジオコーディング → 両方失敗時 nil）と整合しており、
+///     `StayDetector` の `PinRecord` 生成は `placeName` / `placeURL` / `address` が
+///     nil でも続行可能（Sprint 3〜6 で実装済み）。
+///
+/// Phase B 実装イメージ:
+/// ```swift
+/// struct GooglePlacesProvider: PlaceProviderProtocol {
+///     let budgetService: ApiUsageBudgetService
+///     init(budgetService: ApiUsageBudgetService) { self.budgetService = budgetService }
+///     func lookup(coordinate: CLLocationCoordinate2D) async -> PlaceCandidate? {
+///         guard budgetService.canUse(api: .googlePlaces) else { return nil }
+///         // Google Places API 呼び出し
+///         budgetService.record(api: .googlePlaces, count: 1)
+///         // ...
+///         return nil
+///     }
+/// }
+/// ```
 protocol PlaceProviderProtocol: Sendable {
     /// 指定座標の周辺から「お店 / 施設」候補を 1 件返す。
     /// - 検索結果が 1 件以上あれば最上位の `PlaceCandidate` を返す
     /// - 検索結果が 0 件なら逆ジオコーディングで住所のみ詰めた `PlaceCandidate` を返す
     /// - どちらも失敗（住所も取れない）した場合は nil を返す
     /// - ネットワークエラーやレート制限はエラーを throw せず、内部で握って nil もしくは住所のみで返す
+    /// - 上限到達時（Budget 制御下の実装）は nil を返す（S7-A5 参照）
     func lookup(coordinate: CLLocationCoordinate2D) async -> PlaceCandidate?
 }
 

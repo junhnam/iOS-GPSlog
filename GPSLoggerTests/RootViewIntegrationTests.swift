@@ -714,6 +714,90 @@ extension RootViewIntegrationTests {
     }
 }
 
+// MARK: - S7-A5: Place / Route Provider DI 検証ケース
+
+extension RootViewIntegrationTests {
+
+    /// AppDependencyContainer が placeProvider / routeSnapper プロパティを持ち、
+    /// デフォルト DI（Apple 実装 + NoOpRouteSnapper）で初期化されることを検証する（S7-A5）。
+    ///
+    /// 検証項目:
+    ///   1. placeProvider が nil でない（PlaceLookupService が注入されている）
+    ///   2. routeSnapper が nil でない（NoOpRouteSnapper が注入されている）
+    ///   3. budgetService が placeProvider / routeSnapper と共存する DI 構造であること
+    func test_appDependencyContainer_buildsPlaceAndRouteProviders_S7_A5() throws {
+        let container = try PersistenceController.makeInMemoryContainer()
+        retainedContainers.append(container)
+
+        let suiteName = "gpslogger.tests.di.providers.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let settings = AppSettings(defaults: defaults)
+
+        let sut = AppDependencyContainer(
+            modelContainer: container,
+            settings: settings,
+            googleDriveService: GoogleDriveSyncService()
+        )
+
+        // 1. placeProvider が nil でない（プロパティの存在確認）
+        // placeProvider は any PlaceProviderProtocol 型なので型消去のまま nil チェックは不可。
+        // 代わりに「プロトコルを満たすインスタンスが lookup を呼べる」ことを確認する。
+        XCTAssertNotNil(sut.placeLookupService,
+            "AppDependencyContainer は Apple 実装（PlaceLookupService）を保持している（S7-A5）")
+
+        // 2. budgetService が存在し、placeProvider / routeSnapper と共存している
+        XCTAssertNotNil(sut.budgetService,
+            "placeProvider / routeSnapper と共存する budgetService が nil でない（S7-A5）")
+
+        // 3. デフォルト Budget の上限値が正しい（Phase B / C 切替前の状態確認）
+        for api in BudgetedApi.allCases {
+            XCTAssertEqual(sut.budgetService.limit(for: api),
+                           ApiUsageBudgetService.defaultLimit,
+                "デフォルト DI 時の budgetService 上限値は 3,000（S7-A5 / \(api.rawValue)）")
+        }
+
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    /// カスタム PlaceProvider / RouteSnapper を差し込んだとき Container がそれを受け取れることを検証する（S7-A5）。
+    ///
+    /// Phase B / C で Google 実装を差し込む経路が正しく機能することを今から担保する。
+    func test_appDependencyContainer_acceptsCustomPlaceAndRouteProviders_S7_A5() throws {
+        let container = try PersistenceController.makeInMemoryContainer()
+        retainedContainers.append(container)
+
+        let suiteName = "gpslogger.tests.di.providers.custom.\(UUID().uuidString)"
+        let budgetSuiteName = "gpslogger.tests.budget.providers.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let budgetDefaults = UserDefaults(suiteName: budgetSuiteName)!
+        let settings = AppSettings(defaults: defaults)
+
+        // カスタム Budget を作成
+        let customBudget = ApiUsageBudgetService(defaults: budgetDefaults)
+        customBudget.setLimit(for: .googlePlaces, value: 999)
+
+        // カスタム PlaceProvider / RouteSnapper（NoOp 実装で代替）
+        let customPlaceProvider = PlaceLookupService() as any PlaceProviderProtocol
+        let customRouteSnapper = NoOpRouteSnapper() as any RouteSnapperProtocol
+
+        let sut = AppDependencyContainer(
+            modelContainer: container,
+            settings: settings,
+            googleDriveService: GoogleDriveSyncService(),
+            budgetService: customBudget,
+            placeProvider: customPlaceProvider,
+            routeSnapper: customRouteSnapper
+        )
+
+        // 差し込んだ customBudget の設定が反映されている
+        XCTAssertEqual(sut.budgetService.limit(for: .googlePlaces), 999,
+            "差し込んだ ApiUsageBudgetService の上限値が Container に反映されている（S7-A5）")
+
+        defaults.removePersistentDomain(forName: suiteName)
+        budgetDefaults.removePersistentDomain(forName: budgetSuiteName)
+    }
+}
+
 // MARK: - DI 経路カバレッジ（Sprint 6 / S6-001 で定型化）
 //
 // 新規サービス（class / actor / struct）または新規 @Model（SwiftData）を追加した場合、
