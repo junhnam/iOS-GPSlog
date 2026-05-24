@@ -39,6 +39,8 @@ final class AppDependencyContainer {
     let databaseAutoCleanupService: DatabaseAutoCleanupService
     /// 後追い滞留検知サービス（S6-010 B 案）。
     let retroactiveStayDetector: RetroactiveStayDetector
+    /// API 月間バジェット制御サービス（S7-A1）。
+    let budgetService: ApiUsageBudgetService
     let locationService: LocationService
 
     // MARK: - Providers (for SettingsView closures)
@@ -68,10 +70,12 @@ final class AppDependencyContainer {
     ///   - googleDriveService: GoogleDriveSyncService の実装（actor なので Spy 差し替えは別プロトコル経由が望ましいが、
     ///     本番と同インタフェースの GoogleDriveSyncService を受け取る形で統一する）。
     ///   - databaseAutoCleanupService: DB 自動消去サービス（S6-004）。nil = デフォルト実装を使う。
+    ///   - budgetService: API 月間バジェット制御サービス（S7-A1）。nil = デフォルト実装を使う。
     init(modelContainer: ModelContainer,
          settings: AppSettings,
          googleDriveService: GoogleDriveSyncService,
-         databaseAutoCleanupService: DatabaseAutoCleanupService? = nil) {
+         databaseAutoCleanupService: DatabaseAutoCleanupService? = nil,
+         budgetService: ApiUsageBudgetService? = nil) {
         self.modelContainer = modelContainer
 
         let context = modelContainer.mainContext
@@ -94,6 +98,9 @@ final class AppDependencyContainer {
         // なければデフォルト実装（FileManager 計測）を生成する。
         let cleanupService = databaseAutoCleanupService
             ?? DatabaseAutoCleanupService(appSettings: settings, modelContext: context)
+        // S7-A1: ApiUsageBudgetService。差し込み引数があればそちらを使い、
+        // なければデフォルト実装（UserDefaults.standard）を生成する。
+        let budgetSvc = budgetService ?? ApiUsageBudgetService()
         // S6-010: RetroactiveStayDetector。デフォルト config（radius=30m / minDuration=600s）で生成。
         let retroactiveDetector = RetroactiveStayDetector()
         let locationService = LocationService(
@@ -114,6 +121,7 @@ final class AppDependencyContainer {
         self.cloudUploadRetryQueue = retryQueue
         self.cloudUploadCoordinator = coordinator
         self.databaseAutoCleanupService = cleanupService
+        self.budgetService = budgetSvc
         self.retroactiveStayDetector = retroactiveDetector
         self.locationService = locationService
         self.providers = providers

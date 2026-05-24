@@ -1,0 +1,145 @@
+# Sprint 7 Board（Phase A: Google API セーフティ土台）
+
+## Sprint Goal
+
+> **Google API を安全に統合するためのセーフティ土台を完成させる。Phase A 完了後、jun さんの承認を得て Phase B (Places API) / Phase C (Roads API) に進む**
+
+期間: 2026-05-24 開始（Sprint 6 クローズ直後 / Sprint 7 を Phase A として正式着手）
+フェーズ: **development**（planning 完了 / Dev 着手可）
+方針: Phase 分け採用（A → B → C → D 順次 / 課金リスクゼロ原則）
+
+> **Phase A 重要原則**: Google API は 1 リクエストも呼ばない。既存 286 テストの回帰 0 件。既存 Apple 実装は削除・改変禁止（リプレイス可能性の核）。
+
+---
+
+## Todo
+
+- [x] **S7-A1** (#53): ApiUsageBudgetService 新設（API 種別ごとに月間リクエスト数カウント + 上限制御） → **dev-1** / Must / M（Phase 0 / 着手順序 #1 / `Services/Budget/ApiUsageBudgetService.swift` 新規 + UserDefaults 永続化 + 月初リセット + Swift 6 strict concurrency 準拠 + 単体テスト 3 シナリオ + DI カバレッジ）→ Done
+- [ ] **S7-A3** (#55): 抽象化プロトコル整備（PlaceProvider 拡張 + RouteSnapperProtocol 新設 + NoOpRouteSnapper） → **dev-1** / Must / S（Phase 1 / 着手順序 #2 / `Services/Route/RouteSnapperProtocol.swift` + `Services/Route/NoOpRouteSnapper.swift` 新規 + PlaceProviderProtocol コメント追記 + 単体テスト 3 シナリオ）
+- [ ] **S7-A2** (#54): 設定画面に「API 使用状況」セクション追加（使用量 / 上限 / 進捗バー + リセット UI） → **dev-2** / Must / M（Phase 1 / 着手順序 #2 / 並列 / `SettingsView.swift` + `AppSettings.swift` 拡張 + ApiBudgetPreset enum + Picker + confirmation alert）
+- [ ] **S7-A4** (#56): 既存 Apple 実装を新プロトコル形式で整理（挙動変更なし / リグレッション禁止） → **dev-2** / Must / S（Phase 2 / 着手順序 #3 / S7-A3 完了後 / `PlaceLookupService.swift` の AppleLocalSearcher / AppleGeocoder / PlaceLookupService に docstring 追記のみ / 既存 286 テスト全件 pass 絶対条件）
+- [ ] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入（上限到達時の挙動明文化 + フェイルセーフ） → **dev-1** / Must / M（Phase 2 / 着手順序 #4 / S7-A1 + S7-A3 + S7-A4 完了後 / `AppDependencyContainer.swift` 拡張 + PlaceProvider / RouteSnapper docstring 拡張 + モックテスト + DI カバレッジ / **Google API は 1 リクエストも呼ばない**）
+
+---
+
+## In Progress
+
+（なし）
+
+---
+
+## Done
+
+- [x] **S7-A1** (#53): ApiUsageBudgetService 新設（API 種別ごとに月間リクエスト数カウント + 上限制御） → **dev-1** / Done
+  - `ApiUsageBudgetService.swift` + `BudgetedApi` enum（Services/Budget/ 新規）
+  - `ApiUsageBudgetServiceTests.swift`（8テストケース / 3シナリオ完全カバー）
+  - `AppDependencyContainer.swift`（budgetService プロパティ追加 + DI init 引数追加）
+  - `RootViewIntegrationTests.swift`（DI カバレッジテスト 2 件追加）
+  - pbxproj にファイル登録済み
+
+---
+
+## 着手順序メモ
+
+### Phase 0（Dev-1 先行 / 土台）
+
+1. **S7-A1** ApiUsageBudgetService 新設（dev-1）
+   - actor or @MainActor で隔離 / UserDefaults 永続化 / 月初リセット
+   - 単体テスト 3 シナリオ pass
+   - DI カバレッジテスト追加
+   - メイン代行ビルド確認 → Done
+
+### Phase 1（並列）
+
+- **Dev-1**: **S7-A3** 抽象化プロトコル整備
+  - RouteSnapperProtocol + NoOpRouteSnapper 新規
+  - PlaceProviderProtocol に差し替え余地コメント追記
+  - 単体テスト 3 シナリオ pass
+  - メイン代行ビルド確認 → Done
+- **Dev-2**: **S7-A2** 設定画面「API 使用状況」セクション追加
+  - S7-A1 完了後に着手可能（API 確定後）
+  - Picker プリセット + リセットボタン
+  - メイン代行ビルド確認 → Done
+
+### Phase 2（順次）
+
+- **Dev-2**: **S7-A4** Apple 実装のプロトコル準拠整理（S7-A3 完了後）
+  - docstring 追記のみ / 挙動変更禁止
+  - 既存 286 テスト全件 pass
+  - メイン代行ビルド確認 → Done
+- **Dev-1**: **S7-A5** Budget DI 注入（S7-A1 + S7-A3 + S7-A4 完了後 / 最終統合）
+  - AppDependencyContainer 拡張
+  - PlaceProvider / RouteSnapper docstring に上限到達時挙動明記
+  - モックテスト（上限到達時に Google 実装が呼ばれないこと）
+  - DI カバレッジテスト追加
+  - メイン代行ビルド確認 → Done
+
+### Phase 3（Sprint 7 末 / 確認）
+
+1. メイン代行が `xcodebuild clean build` で warning 0 / error 0 確認
+2. `xcodebuild clean test` で全ユニットテスト pass 確認
+3. **コード grep で Google API 呼び出し 0 件確認**（`googleapis.com` / `GoogleMaps` ネットワークアクセス検索）
+4. jun さんにシミュレータで「API 使用状況」セクション目視確認依頼
+5. **Phase A 完了 → jun さんに Phase B 着手承認依頼**
+
+---
+
+## ファイル競合管理
+
+### 共有ファイル: `GPSLogger/Services/Place/PlaceLookupService.swift`
+
+順次編集（同時編集禁止）:
+
+1. **S7-A3**（Dev-1）: `PlaceProviderProtocol` 直前にコメント追記
+2. **S7-A4**（Dev-2 / S7-A3 完了コミット後）: `AppleLocalSearcher` / `AppleGeocoder` / `PlaceLookupService` の docstring 追記
+3. **S7-A5**（Dev-1 / S7-A4 完了コミット後）: `PlaceProviderProtocol` docstring に上限到達時挙動を明記
+
+### 共有ファイル: `GPSLogger/App/AppDependencyContainer.swift`
+
+- **S7-A5**（Dev-1）のみ編集（Dev-2 は触らない）
+
+### 新規ファイル（Dev-1）
+
+- `GPSLogger/Services/Budget/ApiUsageBudgetService.swift`（S7-A1）
+- `GPSLogger/Services/Route/RouteSnapperProtocol.swift`（S7-A3）
+- `GPSLogger/Services/Route/NoOpRouteSnapper.swift`（S7-A3）
+- `GPSLoggerTests/Services/Budget/ApiUsageBudgetServiceTests.swift`（S7-A1）
+- `GPSLoggerTests/Services/Route/NoOpRouteSnapperTests.swift`（S7-A3）
+- `GPSLoggerTests/Services/Budget/BudgetedProviderTests.swift`（S7-A5）
+
+### 既存ファイル拡張（Dev-2）
+
+- `GPSLogger/Features/Settings/SettingsView.swift`（S7-A2）
+- `GPSLogger/Models/AppSettings.swift`（S7-A2）
+- `GPSLoggerTests/Features/Settings/SettingsViewBudgetSectionTests.swift`（S7-A2 新規）
+
+---
+
+## 進捗メトリクス
+
+| 項目 | 目標値 | 現状 |
+|---|---|---|
+| チケット完了率 | 5/5 (100%) | 0/5 (0%) |
+| ユニットテスト pass 数 | 約 300 件（286 + 新規 +10〜15） | 286/286（Sprint 6 末） |
+| ビルド warning | 0 | 0（Sprint 6 末） |
+| ビルド error | 0 | 0（Sprint 6 末） |
+| 既存 286 テスト回帰 | 0 件（絶対条件） | 0 件 |
+| **Google API リクエスト発行数** | **0**（絶対条件） | 0 |
+| DI カバレッジテスト | 2 件追加（S7-A1 + S7-A5） | 0 |
+
+---
+
+## 保留中チケット（参考 / Sprint 7 では着手しない）
+
+S7-001〜S7-008 草案は Phase D 以降で再評価。詳細は `.scrum/sprint-7/backlog.md` 末尾参照。
+
+| ID | タイトル | 元優先度 |
+|---|---|---|
+| S7-001 | XCUITest セットアップ + e2e ライフサイクル系テスト 3〜5 件追加 | 強推奨 |
+| S7-002 | StayDetectorTests 厳密化 | should |
+| S7-003 | 滞留中の小幅うろつきログ平滑化 | should（Phase C で副次解消可能性あり） |
+| S7-004 | P8 `didApplyRestoredRoute` 巻き戻り経路特定 | should |
+| S7-005 | P6 `recentTrips(limit:)` 件数ベース取得 | could |
+| S7-006 | Dropbox 同期実装 | won't |
+| S7-007 | アイコン本番デザイン差替 | could |
+| S7-008 | 商用化判断 | could |

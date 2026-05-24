@@ -643,6 +643,77 @@ private final class SpyLocationManagerForS6006: NSObject, LocationProviderProtoc
     func stopMonitoringSignificantLocationChanges() {}
 }
 
+// MARK: - S7-A1: ApiUsageBudgetService DI 検証ケース
+
+extension RootViewIntegrationTests {
+
+    /// AppDependencyContainer が ApiUsageBudgetService を生成し、
+    /// budgetService プロパティとして保持していることを検証する（S7-A1）。
+    ///
+    /// 検証項目:
+    ///   1. Container の budgetService プロパティが nil でない
+    ///   2. budgetService のデフォルト上限値（3,000）が正しく設定されている
+    ///   3. カスタム budgetService（テスト用 UserDefaults スイート）を差し込んだとき、
+    ///      Container がそのインスタンスを使う（差し替え経路の整合性）
+    func test_appDependencyContainer_buildsApiUsageBudgetService_S7_A1() throws {
+        let container = try PersistenceController.makeInMemoryContainer()
+        retainedContainers.append(container)
+
+        let suiteName = "gpslogger.tests.di.budget.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let settings = AppSettings(defaults: defaults)
+
+        let sut = AppDependencyContainer(
+            modelContainer: container,
+            settings: settings,
+            googleDriveService: GoogleDriveSyncService()
+        )
+
+        // 1. budgetService が nil でない
+        XCTAssertNotNil(sut.budgetService,
+            "AppDependencyContainer は ApiUsageBudgetService を保持している（S7-A1）")
+
+        // 2. デフォルト上限値が 3,000
+        for api in BudgetedApi.allCases {
+            XCTAssertEqual(sut.budgetService.limit(for: api),
+                           ApiUsageBudgetService.defaultLimit,
+                "ApiUsageBudgetService のデフォルト上限値は 3,000（S7-A1 / \(api.rawValue)）")
+        }
+
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    /// カスタム ApiUsageBudgetService を差し込んだとき Container がそのインスタンスを保持することを検証する（S7-A1）。
+    func test_appDependencyContainer_acceptsCustomBudgetService_S7_A1() throws {
+        let container = try PersistenceController.makeInMemoryContainer()
+        retainedContainers.append(container)
+
+        let suiteName = "gpslogger.tests.di.budget.custom.\(UUID().uuidString)"
+        let budgetSuiteName = "gpslogger.tests.budget.custom.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let budgetDefaults = UserDefaults(suiteName: budgetSuiteName)!
+        let settings = AppSettings(defaults: defaults)
+
+        // カスタム上限値を持つ budgetService を差し込む
+        let customBudget = ApiUsageBudgetService(defaults: budgetDefaults)
+        customBudget.setLimit(for: .googlePlaces, value: 500)
+
+        let sut = AppDependencyContainer(
+            modelContainer: container,
+            settings: settings,
+            googleDriveService: GoogleDriveSyncService(),
+            budgetService: customBudget
+        )
+
+        // 3. 差し込んだカスタム budgetService の設定が Container に反映されている
+        XCTAssertEqual(sut.budgetService.limit(for: .googlePlaces), 500,
+            "差し込んだ ApiUsageBudgetService の上限値が Container に反映されている（S7-A1）")
+
+        defaults.removePersistentDomain(forName: suiteName)
+        budgetDefaults.removePersistentDomain(forName: budgetSuiteName)
+    }
+}
+
 // MARK: - DI 経路カバレッジ（Sprint 6 / S6-001 で定型化）
 //
 // 新規サービス（class / actor / struct）または新規 @Model（SwiftData）を追加した場合、
@@ -672,3 +743,4 @@ private final class SpyLocationManagerForS6006: NSObject, LocationProviderProtoc
 //   Sprint 3 QA-S3-001（PlaceLookupService 依存漏れ）
 //   Sprint 4 QA-S4-001（CalendarSyncService 依存漏れ）
 //   Sprint 5 QA-S5-001/002（CloudUploadCoordinator / RetryQueue 依存漏れ + .task 起動漏れ）
+//   Sprint 7 S7-A1（ApiUsageBudgetService DI 追加）
