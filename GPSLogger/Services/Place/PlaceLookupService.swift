@@ -40,6 +40,11 @@ protocol PlaceProviderProtocol: Sendable {
 
 /// MKLocalSearch（Apple MapKit 標準・無料・認証不要）を使って滞留地点周辺のお店情報を取得する（S3-007）。
 ///
+/// Sprint 7 Phase A メモ（S7-A4）:
+/// Apple 実装はリプレイス可能性の核。Phase B で `GooglePlacesProvider` を追加しても、
+/// 本サービスは削除せず DI 切替の選択肢として残す。Google 実装の上限到達時 / 値上げ時に
+/// `AppDependencyContainer` の DI 切替のみで Apple 実装に瞬時に戻せる。
+///
 /// 設計方針:
 ///   - 半径 50m の正方形領域を `MKCoordinateRegion` で構築し POI のみを検索
 ///   - 結果 0 件のときは `MKReverseGeocodingRequest` で住所だけ取得し fallback（S4-001）
@@ -144,6 +149,14 @@ protocol LocalSearchPerforming: Sendable {
 /// MKLocalSearch を `LocalSearchPerforming` として包む実装。
 /// `MKLocalSearch.Request` を組み立てて start() を呼び、結果を PlaceCandidate に変換する。
 ///
+/// Sprint 7 Phase A メモ（S7-A4）:
+/// Apple 実装は無料・無制限で動作するため、Phase B で `GooglePlacesProvider` を
+/// 追加した後もリプレイス可能性の核として残す。Google 実装の上限到達時 / 値上げ時に
+/// `AppDependencyContainer` の DI 切替のみで Apple 実装に瞬時に戻せる。
+///
+/// 既存の `MKMapItem.address?.fullAddress` 経由の住所取得ロジック（S5-007 / QA-S4-001）
+/// は変更しない。
+///
 /// S5-007: POI ヒット時にも `MKMapItem.address?.fullAddress` を `PlaceCandidate.address` に
 /// 詰めることで、PinRecord.address に住所が書き戻される（QA-S4-002 解消）。
 /// iOS 26 で `MKMapItem.placemark` は deprecated なため `MKMapItem.address: MKAddress?` を用いる
@@ -173,6 +186,11 @@ protocol GeocoderPerforming: Sendable {
 }
 
 /// `MKReverseGeocodingRequest` を `GeocoderPerforming` として包む実装（S4-001 / QA-S4-001 修正）。
+///
+/// Sprint 7 Phase A メモ（S7-A4）:
+/// Apple 実装は無料・無制限で動作するため、Phase B で `GooglePlacesProvider` を
+/// 追加した後もリプレイス可能性の核として残す。Google 実装の上限到達時 / 値上げ時に
+/// `AppDependencyContainer` の DI 切替のみで Apple 実装に瞬時に戻せる。
 ///
 /// iOS 26 で `CLGeocoder` 全体が deprecated となったため、Apple 公式の置換 API
 /// `MKReverseGeocodingRequest`（MapKit）を利用する。`mapItems` プロパティが
