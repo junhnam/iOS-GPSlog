@@ -18,13 +18,13 @@
 - [ ] **S7-A3** (#55): 抽象化プロトコル整備（PlaceProvider 拡張 + RouteSnapperProtocol 新設 + NoOpRouteSnapper） → **dev-1** / Must / S（Phase 1 / 着手順序 #2 / `Services/Route/RouteSnapperProtocol.swift` + `Services/Route/NoOpRouteSnapper.swift` 新規 + PlaceProviderProtocol コメント追記 + 単体テスト 3 シナリオ）
 - [~] **S7-A2** (#54): 設定画面に「API 使用状況」セクション追加（使用量 / 上限 / 進捗バー + リセット UI） → **dev-2** / In Progress / M（Phase 1 / 着手順序 #2 / 並列 / `SettingsView.swift` + `AppSettings.swift` 拡張 + ApiBudgetPreset enum + Picker + confirmation alert）
 - [x] **S7-A4** (#56): 既存 Apple 実装を新プロトコル形式で整理（挙動変更なし / リグレッション禁止） → **dev-2** / Done（コミット: 7d118af）
-- [~] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入（上限到達時の挙動明文化 + フェイルセーフ） → **dev-1** / In Progress / M（Phase 2 / 着手順序 #4 / S7-A1 + S7-A3 + S7-A4 完了後 / `AppDependencyContainer.swift` 拡張 + PlaceProvider / RouteSnapper docstring 拡張 + モックテスト + DI カバレッジ / **Google API は 1 リクエストも呼ばない**）
+- [x] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入（上限到達時の挙動明文化 + フェイルセーフ） → **dev-1** / Done（コミット: a09db40）
 
 ---
 
 ## In Progress
 
-- [~] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入 → **dev-1** / In Progress
+（なし）
 
 ---
 
@@ -54,6 +54,15 @@
   - `PlaceLookupService.swift`（PlaceProviderProtocol 直前に差し替え余地コメント追記のみ / 挙動変更なし）
   - pbxproj に Route グループ + 3ファイル登録済み
   - コミット: 45abc4c
+
+- [x] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入（上限到達時の挙動明文化 + フェイルセーフ） → **dev-1** / Done（コミット: a09db40）
+  - `PlaceLookupService.swift`（PlaceProviderProtocol docstring に Phase B 契約 / 上限到達時 nil 返却 明記 / S7-A3 コメント維持）
+  - `RouteSnapperProtocol.swift`（Phase C 契約 / 上限到達時 素通し返却 / S7-A3 コメント維持）
+  - `AppDependencyContainer.swift`（placeProvider / routeSnapper プロパティ追加 / init 差し込み引数追加 / Phase B/C 切替コメント付与）
+  - `BudgetGatedProviderTests.swift`（新規 / 4テスト / 上限到達時 Google 実装が 0 リクエストであることを機械的に担保）
+  - `RootViewIntegrationTests.swift`（DI カバレッジ 2テスト追加 / S7-A5 拡張）
+  - pbxproj に BudgetGatedProviderTests.swift 登録済み
+  - **Phase A complete**: Google API リクエスト 0 件 / S7-A3・S7-A4 コメント破壊なし
 
 ---
 
