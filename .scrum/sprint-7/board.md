@@ -25,7 +25,6 @@
 ## In Progress
 
 - [ ] **S7-A2** (#54): 設定画面に「API 使用状況」セクション追加（使用量 / 上限 / 進捗バー + リセット UI） → **dev-2** / In Progress
-- [ ] **S7-A3** (#55): 抽象化プロトコル整備（PlaceProvider 拡張 + RouteSnapperProtocol 新設 + NoOpRouteSnapper） → **dev-1** / In Progress
 
 ---
 
@@ -37,6 +36,14 @@
   - `AppDependencyContainer.swift`（budgetService プロパティ追加 + DI init 引数追加）
   - `RootViewIntegrationTests.swift`（DI カバレッジテスト 2 件追加）
   - pbxproj にファイル登録済み
+
+- [x] **S7-A3** (#55): 抽象化プロトコル整備（PlaceProvider 拡張 + RouteSnapperProtocol 新設 + NoOpRouteSnapper） → **dev-1** / Done
+  - `RouteSnapperProtocol.swift`（Services/Route/ 新規 / Sendable 準拠 / Phase C 差し替えコメント明記）
+  - `NoOpRouteSnapper.swift`（Services/Route/ 新規 / struct で Sendable 自動準拠 / 無効化実装）
+  - `NoOpRouteSnapperTests.swift`（3テストケース / 3シナリオ完全カバー）
+  - `PlaceLookupService.swift`（PlaceProviderProtocol 直前に差し替え余地コメント追記のみ / 挙動変更なし）
+  - pbxproj に Route グループ + 3ファイル登録済み
+  - コミット: 45abc4c
 
 ---
 
