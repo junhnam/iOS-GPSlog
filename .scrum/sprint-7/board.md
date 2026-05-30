@@ -1,31 +1,32 @@
-# Sprint 7 Board（Phase A: Google API セーフティ土台 + Phase A.5: 実機補修）
+# Sprint 7 Board（Phase A: Google API セーフティ土台 + Phase A.5: 実機補修 + Phase A.6: 上流補修）
 
 ## Sprint Goal
 
 > **Google API を安全に統合するためのセーフティ土台を完成させる。Phase A 完了後、jun さんの承認を得て Phase B (Places API) / Phase C (Roads API) に進む**
 
 期間: 2026-05-24 開始（Sprint 6 クローズ直後 / Sprint 7 を Phase A として正式着手）
-フェーズ: **development**（Phase A コード完了 / Phase A.5 着手中 / S7-A6 = 実機運用フィードバック補修）
-方針: Phase 分け採用（A → A.5 → B → C → D 順次 / 課金リスクゼロ原則）
+フェーズ: **development**（Phase A コード完了 / Phase A.5 コード完了 = S7-A6 Done / **Phase A.6 = S7-A7 着手中** / jun さん実機運用で S7-A6 効果なし判明 → 上流補修フェーズ着手）
+方針: Phase 分け採用（A → A.5 → A.6 → B → C → D 順次 / 課金リスクゼロ原則）
 
-> **Phase A / A.5 重要原則**: Google API は 1 リクエストも呼ばない。既存 313 テストの回帰 0 件。既存 Apple 実装は削除・改変禁止（リプレイス可能性の核）。
+> **Phase A / A.5 / A.6 重要原則**: Google API は 1 リクエストも呼ばない。既存 315 テストの回帰 0 件。既存 Apple 実装は削除・改変禁止（リプレイス可能性の核）。
 
 ---
 
 ## Todo
 
-- [x] **S7-A1** (#53): ApiUsageBudgetService 新設（API 種別ごとに月間リクエスト数カウント + 上限制御） → **dev-1** / Must / M（Phase 0 / 着手順序 #1 / `Services/Budget/ApiUsageBudgetService.swift` 新規 + UserDefaults 永続化 + 月初リセット + Swift 6 strict concurrency 準拠 + 単体テスト 3 シナリオ + DI カバレッジ）→ Done
-- [ ] **S7-A3** (#55): 抽象化プロトコル整備（PlaceProvider 拡張 + RouteSnapperProtocol 新設 + NoOpRouteSnapper） → **dev-1** / Must / S（Phase 1 / 着手順序 #2 / `Services/Route/RouteSnapperProtocol.swift` + `Services/Route/NoOpRouteSnapper.swift` 新規 + PlaceProviderProtocol コメント追記 + 単体テスト 3 シナリオ）
-- [~] **S7-A2** (#54): 設定画面に「API 使用状況」セクション追加（使用量 / 上限 / 進捗バー + リセット UI） → **dev-2** / In Progress / M（Phase 1 / 着手順序 #2 / 並列 / `SettingsView.swift` + `AppSettings.swift` 拡張 + ApiBudgetPreset enum + Picker + confirmation alert）
-- [x] **S7-A4** (#56): 既存 Apple 実装を新プロトコル形式で整理（挙動変更なし / リグレッション禁止） → **dev-2** / Done（コミット: 7d118af）
-- [x] **S7-A5** (#57): ApiUsageBudgetService をプロバイダに DI 注入（上限到達時の挙動明文化 + フェイルセーフ） → **dev-1** / Done（コミット: a09db40）
-- [x] **S7-A6** (#58): PlaceLookupService の POI 検索条件を改善（半径拡大 + 住所結果許可 + 表示文言改善） → **dev-1** / Done（コミット: e0bfcce）
+（なし）
 
 ---
 
 ## In Progress
 
-（なし）
+- [ ] **S7-A7** (#59): GPS 精度フィルタ + DB 記録閾値見直し（地方での大ブレ抑制） → **dev-1** / 見積 S
+  - `LocationService.handleNewLocations` で `horizontalAccuracy > 50m` および負値の点を破棄するフィルタ追加
+  - `dbWriteThresholdMeters` を 5.0 → 15.0 に引き上げ（地方の GPS 誤差吸収）
+  - 閾値は `horizontalAccuracyThresholdMeters` / `dbWriteThresholdMeters` の private static let で定数化
+  - ユニットテスト 3 件追加（高精度 PASS / 低精度破棄 / 無効値破棄）
+  - 修正対象: `GPSLogger/Services/Location/LocationService.swift` のみ
+  - **Google API リクエスト 0 件**（LocationService のみの修正 / Phase A.6 でも継続）
 
 ---
 
@@ -116,6 +117,24 @@
 4. jun さんにシミュレータで「API 使用状況」セクション目視確認依頼
 5. **Phase A 完了 → jun さんに Phase B 着手承認依頼**
 
+### Phase A.6（2026-05-30 着手 / 上流補修フェーズ）
+
+実機運用テスト（約一週間）で S7-A6（Phase A.5）では「地方の店舗名 11/11 全滅」が解消しなかったことが判明。真因は上流の GPS 大ブレ + 滞留アンカーズレ。
+
+- **Dev-1**: **S7-A7** GPS 精度フィルタ + DB 記録閾値見直し（地方での大ブレ抑制）
+  - `LocationService.handleNewLocations` で `horizontalAccuracy > 50m` / 負値の点を破棄
+  - `dbWriteThresholdMeters` を 5.0 → 15.0 に引き上げ
+  - 閾値は private static let で定数化、docstring に根拠記載
+  - ユニットテスト 3 件追加（高精度 PASS / 低精度破棄 / 無効値破棄）
+  - メイン代行ビルド確認 → Done
+
+### Phase A.6 完了後の判断（jun さん実機運用テスト後）
+
+- S7-A7 で「地方の店舗名取得率」が改善するか実機で確認
+- 改善する場合: Phase B（Google Places API 統合）の必要性を再評価
+- 改善しない場合: S7-A8（アンカー重心化） / S7-A9（段階的検索範囲拡大） を新規起票
+- **S7-003（滞留中うろつき平滑化 / 保留中）**: dbWriteThresholdMeters 15m により事実上クローズの可能性あり、jun さんの実機判定で再評価
+
 ---
 
 ## ファイル競合管理
@@ -153,12 +172,13 @@
 
 | 項目 | 目標値 | 現状 |
 |---|---|---|
-| チケット完了率（Phase A + A.5） | 6/6 (100%) | 5/6 (83% / Phase A コード完了 / S7-A6 着手前) |
-| ユニットテスト pass 数 | 約 315 件（313 + S7-A6 新規 +2） | 313/313（Phase A コード完了時点） |
-| ビルド warning | 0 | 0（Phase A コード完了時点） |
-| ビルド error | 0 | 0（Phase A コード完了時点） |
-| 既存 313 テスト回帰 | 0 件（絶対条件） | 0 件 |
-| **Google API リクエスト発行数** | **0**（絶対条件 / Phase A.5 でも継続） | 0 |
+| チケット完了率（Phase A + A.5） | 6/6 (100%) | **6/6 (100% / Phase A + A.5 コード完了)** |
+| チケット完了率（Phase A.6） | 1/1 (100%) | **0/1 (S7-A7 着手中)** |
+| ユニットテスト pass 数 | 約 318 件（315 + S7-A7 新規 +3） | **315/315（Phase A.5 コード完了時点 / Phase A.6 着手前）** |
+| ビルド warning | 0 | **0（Phase A.5 コード完了時点）** |
+| ビルド error | 0 | **0（Phase A.5 コード完了時点）** |
+| 既存 315 テスト回帰 | 0 件（絶対条件） | **0 件（Phase A.6 着手前）** |
+| **Google API リクエスト発行数** | **0**（絶対条件 / Phase A.6 でも継続） | **0** |
 | DI カバレッジテスト | 2 件追加（S7-A1 + S7-A5） | 2 件 |
 
 ---

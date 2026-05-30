@@ -159,9 +159,17 @@ final class LocationService: NSObject, ObservableObject {
     private static let logger = Logger(subsystem: "com.junhnam.gpslogger",
                                        category: "LocationService")
 
+    /// GPS 精度フィルタ閾値（m）。S7-A7。
+    /// `horizontalAccuracy` がこの値（m）を超える点は破棄する。
+    /// 地方の GPS 誤差は概ね ±20〜50m。50m を超える点は滞留アンカーを大きくズラすため除外する。
+    /// 将来チューニング: 実機運用で再評価する。
+    private static let horizontalAccuracyThresholdMeters: Double = 50.0
+
     /// DB 書き込み判定のしきい値（m）。直前点との距離がこれ以上のときだけ永続化する。
-    /// 受け入れ条件: 「5m 以上なら appendRoutePoint で永続化」。
-    private static let dbWriteThresholdMeters: Double = 5.0
+    /// S7-A7 で 5.0 → 15.0 に引き上げ。静止時の GPS 微小ブレを間引く。
+    /// 走行時（時速 30km 以上 = 約 8.3m/s）は 15m 閾値でも 2 秒に 1 回は記録される。
+    /// 将来チューニング: 実機運用で再評価する。
+    private static let dbWriteThresholdMeters: Double = 15.0
 
     /// 後追い滞留検知サービス（S6-010 B 案）。
     /// アプリ起動時 / SLC 起床時 / scenePhase 復帰時に過去の RoutePoint を走査して
@@ -438,6 +446,19 @@ final class LocationService: NSObject, ObservableObject {
 
     fileprivate func handleNewLocations(_ locations: [CLLocation]) {
         guard let last = locations.last else { return }
+
+        // S7-A7: 精度フィルタ。horizontalAccuracy が無効値（負値）または閾値超の点は破棄する。
+        // 地方の GPS 誤差は概ね ±20〜50m。50m 超の点を記録すると滞留アンカーが実際の停車位置から
+        // 50〜100m ズレ、お店情報の取得が全件失敗する原因になる（Phase A.6 上流補修）。
+        // currentLocation / route / DB すべてへの反映を遮断する。
+        guard last.horizontalAccuracy >= 0,
+              last.horizontalAccuracy <= Self.horizontalAccuracyThresholdMeters else {
+            Self.logger.warning(
+                "S7-A7 精度フィルタにより破棄: horizontalAccuracy=\(last.horizontalAccuracy)"
+            )
+            return
+        }
+
         let previous = currentLocation
         currentLocation = last
 

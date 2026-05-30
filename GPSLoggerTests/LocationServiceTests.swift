@@ -128,4 +128,73 @@ final class LocationServiceTests: XCTestCase {
         sut._ingestForTesting([p])
         XCTAssertEqual(sut.route.count, 1)
     }
+
+    // MARK: - S7-A7: GPS 精度フィルタテスト
+
+    /// テスト 1: 高精度点（horizontalAccuracy = 5.0）は route に追加され、DB にも保存される。
+    func test_s7a7_highAccuracyPoint_isAccepted() throws {
+        let repo = try makeInMemoryRepository()
+        let sut = LocationService(repository: repo)
+
+        let p = CLLocation(
+            coordinate: CLLocationCoordinate2D(latitude: 35.0, longitude: 139.0),
+            altitude: 0,
+            horizontalAccuracy: 5.0,
+            verticalAccuracy: 0,
+            timestamp: Date()
+        )
+
+        sut._ingestForTesting([p])
+
+        // 高精度点は route に追加される
+        XCTAssertEqual(sut.route.count, 1)
+        // DB にも記録される（初回点は距離なしで必ず appendRoutePoint される）
+        let trip = try repo.todayTrip(creatingIfMissing: false)
+        let unwrapped = try XCTUnwrap(trip)
+        XCTAssertEqual(unwrapped.routePoints.count, 1)
+    }
+
+    /// テスト 2: 低精度点（horizontalAccuracy = 60.0）は route に追加されず、DB にも保存されない。
+    func test_s7a7_lowAccuracyPoint_isRejected() throws {
+        let repo = try makeInMemoryRepository()
+        let sut = LocationService(repository: repo)
+
+        let p = CLLocation(
+            coordinate: CLLocationCoordinate2D(latitude: 35.0, longitude: 139.0),
+            altitude: 0,
+            horizontalAccuracy: 60.0,
+            verticalAccuracy: 0,
+            timestamp: Date()
+        )
+
+        sut._ingestForTesting([p])
+
+        // 低精度点（60m > 50m 閾値）は route に追加されない
+        XCTAssertEqual(sut.route.count, 0)
+        // DB にも記録されない
+        let trip = try repo.todayTrip(creatingIfMissing: false)
+        XCTAssertNil(trip)
+    }
+
+    /// テスト 3: 無効精度点（horizontalAccuracy = -1.0）は route に追加されず、DB にも保存されない。
+    func test_s7a7_invalidAccuracyPoint_isRejected() throws {
+        let repo = try makeInMemoryRepository()
+        let sut = LocationService(repository: repo)
+
+        let p = CLLocation(
+            coordinate: CLLocationCoordinate2D(latitude: 35.0, longitude: 139.0),
+            altitude: 0,
+            horizontalAccuracy: -1.0,
+            verticalAccuracy: 0,
+            timestamp: Date()
+        )
+
+        sut._ingestForTesting([p])
+
+        // 無効精度点（負値）は route に追加されない
+        XCTAssertEqual(sut.route.count, 0)
+        // DB にも記録されない
+        let trip = try repo.todayTrip(creatingIfMissing: false)
+        XCTAssertNil(trip)
+    }
 }
