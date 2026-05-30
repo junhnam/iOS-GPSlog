@@ -20,13 +20,7 @@
 
 ## In Progress
 
-- [ ] **S7-A7** (#59): GPS 精度フィルタ + DB 記録閾値見直し（地方での大ブレ抑制） → **dev-1** / 見積 S
-  - `LocationService.handleNewLocations` で `horizontalAccuracy > 50m` および負値の点を破棄するフィルタ追加
-  - `dbWriteThresholdMeters` を 5.0 → 15.0 に引き上げ（地方の GPS 誤差吸収）
-  - 閾値は `horizontalAccuracyThresholdMeters` / `dbWriteThresholdMeters` の private static let で定数化
-  - ユニットテスト 3 件追加（高精度 PASS / 低精度破棄 / 無効値破棄）
-  - 修正対象: `GPSLogger/Services/Location/LocationService.swift` のみ
-  - **Google API リクエスト 0 件**（LocationService のみの修正 / Phase A.6 でも継続）
+（なし）
 
 ---
 
@@ -35,6 +29,11 @@
 - [x] **S7-A4** (#56): 既存 Apple 実装を新プロトコル形式で整理（挙動変更なし / リグレッション禁止） → **dev-2** / Done（コミット: 7d118af）
   - `PlaceLookupService.swift`（PlaceLookupService / AppleLocalSearcher / AppleGeocoder に docstring 追記 / コードロジック変更なし）
   - S7-A3 で追加された PlaceProviderProtocol 直前コメント（21-25行）は破壊なし
+
+- [x] **S7-A7** (#59): GPS 精度フィルタ + DB 記録閾値見直し（地方での大ブレ抑制） → **dev-1** / Done（コミット: f219ae8）
+  - `LocationService.swift`（horizontalAccuracyThresholdMeters=50.0 定数追加 / dbWriteThresholdMeters 5.0→15.0 / handleNewLocations 冒頭に精度フィルタ）
+  - `LocationServiceTests.swift`（S7-A7 テスト 3 件追加: 高精度 PASS / 低精度破棄 / 無効値破棄）
+  - **Google API リクエスト 0 件** / 既存テスト全件影響なし
 
 - [x] **S7-A1** (#53): ApiUsageBudgetService 新設（API 種別ごとに月間リクエスト数カウント + 上限制御） → **dev-1** / Done
   - `ApiUsageBudgetService.swift` + `BudgetedApi` enum（Services/Budget/ 新規）
