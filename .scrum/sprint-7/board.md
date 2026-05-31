@@ -30,13 +30,13 @@
   - Picker 3 択 + 説明文「自動 = Google 優先、失敗時に Apple に切替（地方店舗のカバレッジ最大化）」
   - 単体テスト 7 件追加（AppSettingsTests 3 件 + SettingsViewPlaceProviderSectionTests 4 件）
 
-- [ ] **S7-B3** (#62): AppDependencyContainer に GooglePlacesProvider 接続 + 自動フォールバック実装 → **dev-1** / S
+- [x] ~~**S7-B3** (#62): AppDependencyContainer に GooglePlacesProvider 接続 + 自動フォールバック実装 → **dev-1** / Done（コミット: TBD）~~
   - 新規 `GPSLogger/Services/Place/CompositePlaceProvider.swift`（primary: Google → fallback: Apple）
-  - AppDependencyContainer で AppSettings.placeProviderMode 分岐（.apple / .google / .automatic）
-  - API キー未取得時の強制 Apple フォールバック（ログのみ / クラッシュなし）
-  - 設定変更はアプリ再起動で反映（簡易仕様 / SettingsView フッターに注記）
-  - 単体テスト 6〜7 件（Composite 3 + Container モード切替 3〜4）
-  - **前提**: S7-B1 + S7-B2 両方完了が必要
+  - `GPSLogger/App/AppDependencyContainer.swift`（placeProviderMode 分岐ロジック追加）
+  - `GPSLoggerTests/Services/Place/CompositePlaceProviderTests.swift`（新規 / 3テストケース）
+  - `GPSLoggerTests/RootViewIntegrationTests.swift`（S7-B3 DI テスト 4件追加）
+  - pbxproj に CompositePlaceProvider / CompositePlaceProviderTests 登録済み
+  - **Phase B complete**
 
 ---
 

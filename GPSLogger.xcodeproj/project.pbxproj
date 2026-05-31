@@ -108,6 +108,8 @@
 		FD4DFBC2710E7869578E11E2 /* RecordingToggleButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3DA4A6E22DE83A85A292C8 /* RecordingToggleButtonTests.swift */; };
 		AAB1C2D3E4F5A6B7C8D9E0F1 /* GooglePlacesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB1C2D3E4F5A6B7C8D9E0F1 /* GooglePlacesProvider.swift */; };
 		CCD1E2F3A4B5C6D7E8F9A0B1 /* GooglePlacesProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDE1F2A3B4C5D6E7F8A9B0C1 /* GooglePlacesProviderTests.swift */; };
+		3FC9AB564F31473A9C5444FA6A627F48 /* CompositePlaceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77001BEC3338460E8F6BFC3D7496AE49 /* CompositePlaceProvider.swift */; };
+		231B79C9B4014F12BFC76E0C6314F2B0 /* CompositePlaceProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11D2C931F24549E89D089298B4E07B0E /* CompositePlaceProviderTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -223,6 +225,8 @@
 		FE71CA5F6AF0859C8D12A41D /* CloudStoragePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudStoragePickerView.swift; sourceTree = "<group>"; };
 		BBB1C2D3E4F5A6B7C8D9E0F1 /* GooglePlacesProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GooglePlacesProvider.swift; sourceTree = "<group>"; };
 		DDE1F2A3B4C5D6E7F8A9B0C1 /* GooglePlacesProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GooglePlacesProviderTests.swift; sourceTree = "<group>"; };
+		77001BEC3338460E8F6BFC3D7496AE49 /* CompositePlaceProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompositePlaceProvider.swift; sourceTree = "<group>"; };
+		11D2C931F24549E89D089298B4E07B0E /* CompositePlaceProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompositePlaceProviderTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -308,6 +312,7 @@
 		EEF1A2B3C4D5E6F7A8B9C0D1 /* Place */ = {
 			isa = PBXGroup;
 			children = (
+				11D2C931F24549E89D089298B4E07B0E /* CompositePlaceProviderTests.swift */,
 				DDE1F2A3B4C5D6E7F8A9B0C1 /* GooglePlacesProviderTests.swift */,
 			);
 			path = Place;
@@ -444,6 +449,7 @@
 		9A65B92EE75410CFAD561391 /* Place */ = {
 			isa = PBXGroup;
 			children = (
+				77001BEC3338460E8F6BFC3D7496AE49 /* CompositePlaceProvider.swift */,
 				BBB1C2D3E4F5A6B7C8D9E0F1 /* GooglePlacesProvider.swift */,
 				B37FB6243B593D1536828AB0 /* PlaceLookupService.swift */,
 			);
@@ -712,6 +718,7 @@
 				49289B343C192FC51B02E952 /* PinDetailModel.swift in Sources */,
 				7C44F536BDDA5CC57F3E734B /* PinDetailView.swift in Sources */,
 				784CDF377C467CBB581037FF /* PinRecord.swift in Sources */,
+				3FC9AB564F31473A9C5444FA6A627F48 /* CompositePlaceProvider.swift in Sources */,
 				AAB1C2D3E4F5A6B7C8D9E0F1 /* GooglePlacesProvider.swift in Sources */,
 				399F5B44F7E5C0D6B7A54E6A /* PlaceLookupService.swift in Sources */,
 				8FEA8A98433FD285EFA9A860 /* RecordingToggleButton.swift in Sources */,
@@ -766,6 +773,7 @@
 				49931F06FBA12AEE1EE70CCA /* PersistenceControllerTests.swift in Sources */,
 				A2ACC1BF91B4C39EEB135193 /* PinDetailModelTests.swift in Sources */,
 				DD761802C2D5F898D463A9F6 /* PinRecordTests.swift in Sources */,
+				231B79C9B4014F12BFC76E0C6314F2B0 /* CompositePlaceProviderTests.swift in Sources */,
 				CCD1E2F3A4B5C6D7E8F9A0B1 /* GooglePlacesProviderTests.swift in Sources */,
 				ED033B0D7D5002820F01D032 /* PlaceLookupServiceTests.swift in Sources */,
 				1F25F0027A20912E96334367 /* QASprint1AdditionalTests.swift in Sources */,

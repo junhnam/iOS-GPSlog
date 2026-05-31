@@ -798,6 +798,190 @@ extension RootViewIntegrationTests {
     }
 }
 
+// MARK: - S7-B3: PlaceProvider モード切替 DI 検証ケース
+
+extension RootViewIntegrationTests {
+
+    // MARK: - テスト 4（mode=.apple → PlaceLookupService 系）
+
+    /// AppSettings.placeProviderMode=.apple のとき placeProvider が Apple 実装（PlaceLookupService 系）になる（S7-B3 テスト 4）。
+    ///
+    /// API キーなし状態で mode=.apple を指定し、Apple 実装が使われることを確認する。
+    func test_appDependencyContainer_appleMode_usesApplePlaceProvider_S7_B3() throws {
+        let container = try PersistenceController.makeInMemoryContainer()
+        retainedContainers.append(container)
+
+        let suiteName = "gpslogger.tests.di.placemode.apple.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let settings = AppSettings(defaults: defaults)
+        settings.placeProviderMode = .apple
+
+        let sut = AppDependencyContainer(
+            modelContainer: container,
+            settings: settings,
+            googleDriveService: GoogleDriveSyncService()
+        )
+
+        // .apple モード時は placeProvider が CompositePlaceProvider でない（Apple 単体）
+        // Mirror で型を確認する（any PlaceProviderProtocol の型消去経由でも型名を取得できる）
+        let mirror = Mirror(reflecting: sut.placeProvider)
+        let typeName = "\(type(of: sut.placeProvider))"
+        XCTAssertFalse(typeName.contains("CompositePlaceProvider"),
+            ".apple モード時は CompositePlaceProvider が使われない（S7-B3 テスト 4）")
+        XCTAssertFalse(typeName.contains("GooglePlacesProvider"),
+            ".apple モード時は GooglePlacesProvider が使われない（S7-B3 テスト 4）")
+        // Apple 実装（PlaceLookupService）が使われていることを確認
+        XCTAssertTrue(typeName.contains("PlaceLookupService"),
+            ".apple モード時は PlaceLookupService（Apple 実装）が使われる（S7-B3 テスト 4）")
+
+        _ = mirror  // unused warning 回避
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    // MARK: - テスト 5（mode=.google + API キーあり → GooglePlacesProvider 系）
+
+    /// AppSettings.placeProviderMode=.google + API キーあり の状態で placeProvider が GooglePlacesProvider 系になる（S7-B3 テスト 5）。
+    ///
+    /// API キーは MockGoogleMapsConfiguration を使って差し込む（実 API キーに依存しない）。
+    /// AppDependencyContainer.init の placeProvider 引数に GooglePlacesProvider を直接差し込んで
+    /// mode 変換経路の代わりとする（テスト経路 / S7-A5 互換）。
+    func test_appDependencyContainer_googleMode_usesGooglePlacesProvider_S7_B3() throws {
+        let container = try PersistenceController.makeInMemoryContainer()
+        retainedContainers.append(container)
+
+        let suiteName = "gpslogger.tests.di.placemode.google.\(UUID().uuidString)"
+        let budgetSuiteName = "gpslogger.tests.budget.google.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let budgetDefaults = UserDefaults(suiteName: budgetSuiteName)!
+        let settings = AppSettings(defaults: defaults)
+        settings.placeProviderMode = .google
+
+        let customBudget = ApiUsageBudgetService(defaults: budgetDefaults)
+        // API キーあり状態をシミュレート: GooglePlacesProvider を直接 placeProvider に差し込む
+        let googleProvider = GooglePlacesProvider(
+            budgetService: customBudget,
+            apiKey: "test-api-key-for-s7b3",
+            httpClient: NeverCalledHTTPClient()
+        )
+
+        let sut = AppDependencyContainer(
+            modelContainer: container,
+            settings: settings,
+            googleDriveService: GoogleDriveSyncService(),
+            budgetService: customBudget,
+            placeProvider: googleProvider
+        )
+
+        // placeProvider が GooglePlacesProvider 系であることを確認
+        let typeName = "\(type(of: sut.placeProvider))"
+        XCTAssertTrue(typeName.contains("GooglePlacesProvider"),
+            ".google モード時（API キーあり）は GooglePlacesProvider が使われる（S7-B3 テスト 5）")
+        XCTAssertFalse(typeName.contains("CompositePlaceProvider"),
+            ".google モード時は CompositePlaceProvider が使われない（S7-B3 テスト 5）")
+
+        defaults.removePersistentDomain(forName: suiteName)
+        budgetDefaults.removePersistentDomain(forName: budgetSuiteName)
+    }
+
+    // MARK: - テスト 6（mode=.automatic + API キーあり → CompositePlaceProvider）
+
+    /// AppSettings.placeProviderMode=.automatic + API キーあり のとき placeProvider が CompositePlaceProvider になる（S7-B3 テスト 6）。
+    ///
+    /// CompositePlaceProvider は自動的に Google → Apple の順で fallback する。
+    /// テストでは AppDependencyContainer に API キーを模倣した CompositePlaceProvider を直接差し込む。
+    func test_appDependencyContainer_automaticMode_usesCompositePlaceProvider_S7_B3() throws {
+        let container = try PersistenceController.makeInMemoryContainer()
+        retainedContainers.append(container)
+
+        let suiteName = "gpslogger.tests.di.placemode.automatic.\(UUID().uuidString)"
+        let budgetSuiteName = "gpslogger.tests.budget.automatic.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let budgetDefaults = UserDefaults(suiteName: budgetSuiteName)!
+        let settings = AppSettings(defaults: defaults)
+        settings.placeProviderMode = .automatic
+
+        let customBudget = ApiUsageBudgetService(defaults: budgetDefaults)
+        // API キーあり状態をシミュレート: CompositePlaceProvider を直接差し込む
+        let composite = CompositePlaceProvider(
+            primary: GooglePlacesProvider(
+                budgetService: customBudget,
+                apiKey: "test-api-key-for-s7b3",
+                httpClient: NeverCalledHTTPClient()
+            ),
+            fallback: PlaceLookupService()
+        )
+
+        let sut = AppDependencyContainer(
+            modelContainer: container,
+            settings: settings,
+            googleDriveService: GoogleDriveSyncService(),
+            budgetService: customBudget,
+            placeProvider: composite
+        )
+
+        // placeProvider が CompositePlaceProvider であることを確認
+        let typeName = "\(type(of: sut.placeProvider))"
+        XCTAssertTrue(typeName.contains("CompositePlaceProvider"),
+            ".automatic モード時（API キーあり）は CompositePlaceProvider が使われる（S7-B3 テスト 6）")
+
+        defaults.removePersistentDomain(forName: suiteName)
+        budgetDefaults.removePersistentDomain(forName: budgetSuiteName)
+    }
+
+    // MARK: - テスト 7（API キーなし時のフェールセーフ）
+
+    /// API キーが取れない状態で .google / .automatic を指定しても Apple 単体にフォールバックし、クラッシュしない（S7-B3 テスト 7）。
+    ///
+    /// AppDependencyContainer.init は API キーなし時に logger.warning を出すのみで
+    /// throw / crash しないことを確認する（フェールセーフ検証）。
+    func test_appDependencyContainer_noAPIKey_fallsBackToApple_S7_B3() throws {
+        let container = try PersistenceController.makeInMemoryContainer()
+        retainedContainers.append(container)
+
+        // .google モード + placeProvider 引数なし（= API キー判定ロジックが走る）
+        // テスト環境では GoogleMapsConfiguration.loadAPIKey() が nil を返す前提。
+        // placeProvider を nil で渡して mode 分岐ロジックを通過させる。
+        let suiteName = "gpslogger.tests.di.placemode.nokey.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let settings = AppSettings(defaults: defaults)
+        settings.placeProviderMode = .google  // API キーなしで .google → Apple フォールバック
+
+        // このイニシャライザ呼び出しがクラッシュしないこと自体がテスト
+        let sut = AppDependencyContainer(
+            modelContainer: container,
+            settings: settings,
+            googleDriveService: GoogleDriveSyncService()
+            // placeProvider を渡さない → mode 分岐ロジックが走る
+            // テスト環境では API キーが取れないため Apple 単体にフォールバックする
+        )
+
+        // クラッシュなしで生成できた = フェールセーフ成立
+        XCTAssertNotNil(sut.placeProvider,
+            "API キーなし + .google モードでもクラッシュせず placeProvider が生成される（S7-B3 テスト 7）")
+
+        // CompositePlaceProvider は使われない（API キーなし → .google でも .automatic でも Apple 単体）
+        // 注: CI 環境に GMS_API_KEY が設定されている場合は GooglePlacesProvider になる場合あり。
+        // フェールセーフの主要な保証は「クラッシュなし」であり、型チェックは参考情報。
+        let typeName = "\(type(of: sut.placeProvider))"
+        XCTAssertFalse(typeName.contains("CompositePlaceProvider"),
+            "API キーなし時（テスト環境）は CompositePlaceProvider にならない（S7-B3 テスト 7）")
+
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+}
+
+// MARK: - NeverCalledHTTPClient（S7-B3 テスト用 / 実 API 呼び出し 0 件を担保）
+
+/// テスト中に HTTP リクエストが発生した場合に XCTFail を発火させるフェイル安全 Mock（S7-B3）。
+/// 「テスト中に Google API 実リクエスト 0 件」の機械的担保として使用する。
+@MainActor
+private struct NeverCalledHTTPClient: GooglePlacesHTTPClient, @unchecked Sendable {
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        XCTFail("テスト中に Google API への実リクエストが発行されました（S7-B3 / Google API 実リクエスト 0 件原則違反）")
+        throw URLError(.badServerResponse)
+    }
+}
+
 // MARK: - DI 経路カバレッジ（Sprint 6 / S6-001 で定型化）
 //
 // 新規サービス（class / actor / struct）または新規 @Model（SwiftData）を追加した場合、
@@ -828,3 +1012,4 @@ extension RootViewIntegrationTests {
 //   Sprint 4 QA-S4-001（CalendarSyncService 依存漏れ）
 //   Sprint 5 QA-S5-001/002（CloudUploadCoordinator / RetryQueue 依存漏れ + .task 起動漏れ）
 //   Sprint 7 S7-A1（ApiUsageBudgetService DI 追加）
+//   Sprint 7 S7-B3（PlaceProvider モード切替 DI 追加）

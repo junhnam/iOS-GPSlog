@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import os
 
 /// アプリ全体の依存性を組み立てる DIコンテナ（S6-002）。
 ///
@@ -21,6 +22,8 @@ import SwiftData
 ///     inMemory コンテナ・カスタム AppSettings・Spy/Stub サービスを差し込める。
 @MainActor
 final class AppDependencyContainer {
+
+    private static let logger = Logger(subsystem: "com.junhnam.gpslogger", category: "AppDependencyContainer")
 
     // MARK: - Core
 
@@ -124,10 +127,36 @@ final class AppDependencyContainer {
         // S7-A1: ApiUsageBudgetService。差し込み引数があればそちらを使い、
         // なければデフォルト実装（UserDefaults.standard）を生成する。
         let budgetSvc = budgetService ?? ApiUsageBudgetService()
-        // S7-A5: PlaceProvider。差し込み引数があればそちらを使い、
-        // なければ Apple 実装（PlaceLookupService）を使う。
-        // Phase B 切替点: placeProvider に GooglePlacesProvider(budgetService: budgetSvc) を渡す。
-        let resolvedPlaceProvider: any PlaceProviderProtocol = placeProvider ?? placeLookupService
+        // S7-B3: PlaceProvider 選択ロジック（AppSettings.placeProviderMode に応じて切替）。
+        // Phase A で整備した「いつでも差し替え可能」な構造（S7-A5）を実体化する。
+        // API キーが取れない場合は強制的に Apple フォールバック（クラッシュ・エラー throw なし / ログのみ）。
+        let resolvedPlaceProvider: any PlaceProviderProtocol = {
+            if let explicit = placeProvider {
+                // 引数で明示的に指定されたら最優先（テスト経路 / S7-A5 との後方互換性維持）
+                return explicit
+            }
+            let apiKey = GoogleMapsConfiguration.loadAPIKey()
+            let hasGoogleKey = (apiKey ?? "").isEmpty == false
+            switch settings.placeProviderMode {
+            case .apple:
+                return placeLookupService
+            case .google:
+                guard hasGoogleKey else {
+                    Self.logger.warning("Google Places API キー未設定のため Apple フォールバック動作")
+                    return placeLookupService
+                }
+                return GooglePlacesProvider(budgetService: budgetSvc, apiKey: apiKey)
+            case .automatic:
+                guard hasGoogleKey else {
+                    Self.logger.warning("Google Places API キー未設定のため Apple フォールバック動作")
+                    return placeLookupService
+                }
+                return CompositePlaceProvider(
+                    primary: GooglePlacesProvider(budgetService: budgetSvc, apiKey: apiKey),
+                    fallback: placeLookupService
+                )
+            }
+        }()
         // S7-A5: RouteSnapper。差し込み引数があればそちらを使い、
         // なければ NoOpRouteSnapper（素通し実装）を使う。
         // Phase C 切替点: routeSnapper に GoogleRoadsSnapper(budgetService: budgetSvc) を渡す。
