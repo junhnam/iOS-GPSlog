@@ -776,6 +776,7 @@
 				CF67DB6C6438826E652EF81A /* SLCSpaceWindowFixTests.swift in Sources */,
 				67A6010E2C9D8C65C63B96AF /* SceneDelegateConnectionTests.swift in Sources */,
 				87910CE84722D516541CFDFA /* SettingsViewBudgetSectionTests.swift in Sources */,
+				FDCB62FAEF1947B18101E7D6 /* SettingsViewPlaceProviderSectionTests.swift in Sources */,
 				BB708118D2A2426E0F490270 /* SignificantLocationChangesTests.swift in Sources */,
 				2A327260972B87620CB2944C /* StayDetectorTests.swift in Sources */,
 				B983DFFD631D97620C4A086F /* TripDistanceCalculatorTests.swift in Sources */,

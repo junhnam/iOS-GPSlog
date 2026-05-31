@@ -24,11 +24,11 @@
   - ApiUsageBudgetService 統合（canUse=false で URLSession 呼ばず nil / record で加算）
   - 単体テスト 4 件（正常 / 上限到達 / HTTP エラー / 空応答）
 
-- [x] **S7-B2** (#61): 設定画面「お店情報の取得元」切替 UI 追加（Apple / Google / 自動） → **dev-2** / In Progress
+- [x] **S7-B2** (#61): 設定画面「お店情報の取得元」切替 UI 追加（Apple / Google / 自動） → **dev-2** / Done（コミット: TBD）
   - `AppSettings.placeProviderMode: PlaceProviderMode` 追加（enum String / デフォルト .automatic）
   - SettingsView に「お店情報の取得元」セクション追加（「API 使用状況」の上）
   - Picker 3 択 + 説明文「自動 = Google 優先、失敗時に Apple に切替（地方店舗のカバレッジ最大化）」
-  - 単体テスト 4 件（永続化 / デフォルト / 不正値フォールバック / Picker 表示）
+  - 単体テスト 7 件追加（AppSettingsTests 3 件 + SettingsViewPlaceProviderSectionTests 4 件）
 
 - [ ] **S7-B3** (#62): AppDependencyContainer に GooglePlacesProvider 接続 + 自動フォールバック実装 → **dev-1** / S
   - 新規 `GPSLogger/Services/Place/CompositePlaceProvider.swift`（primary: Google → fallback: Apple）

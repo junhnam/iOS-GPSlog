@@ -42,6 +42,28 @@ enum ApiBudgetPreset: Int, CaseIterable, Sendable {
     }
 }
 
+/// お店情報の取得元モード（S7-B2 / Phase B）。
+///
+/// - `apple`: Apple MapKit のみ使用（Google API を一切呼ばない）
+/// - `google`: Google Places API のみ使用（失敗時は住所のみ）
+/// - `automatic`: Google 優先 → 失敗時 Apple フォールバック（デフォルト / 地方カバレッジ最大化）
+///
+/// UserDefaults キー: `gpslogger.settings.v1.placeProviderMode`（String rawValue）
+/// 既定値: `.automatic`
+enum PlaceProviderMode: String, CaseIterable, Sendable {
+    case apple     = "apple"
+    case google    = "google"
+    case automatic = "automatic"
+
+    var displayName: String {
+        switch self {
+        case .apple:     return "Apple のみ"
+        case .google:    return "Google のみ"
+        case .automatic: return "自動（Google 優先・失敗時 Apple）"
+        }
+    }
+}
+
 /// クラウドストレージの保存先種別（S5-001 / S5-003 / S5-004 / S5-005）。
 ///
 /// - `googleDrive`: Google Drive（Sprint 5 Must。S5-001 で実装）
@@ -103,6 +125,8 @@ final class AppSettings {
         static let dbAutoCleanupThresholdGB = "gpslogger.settings.v1.dbAutoCleanupThresholdGB"
         // S6-006: バックグラウンド復帰用フラグ。kill 後の SLC 起床時に記録を再開するか判定する。
         static let wasTracking = "gpslogger.settings.v1.wasTracking"
+        // S7-B2: お店情報の取得元モード（Apple / Google / 自動）。
+        static let placeProviderMode = "gpslogger.settings.v1.placeProviderMode"
     }
 
     // MARK: - Defaults
@@ -121,6 +145,8 @@ final class AppSettings {
     static let defaultDbAutoCleanupThresholdGB: Double = 1.0
     /// S6-006: バックグラウンド復帰フラグは既定 false（初回起動・クリーンインストール時は自動再開しない）。
     static let defaultWasTracking: Bool = false
+    /// S7-B2: お店情報の取得元モードは既定 .automatic（Google 優先 → Apple フォールバック / 地方カバレッジ最大化）。
+    static let defaultPlaceProviderMode: PlaceProviderMode = .automatic
 
     // MARK: - Stored Properties (observed)
 
@@ -232,6 +258,16 @@ final class AppSettings {
         }
     }
 
+    /// お店情報の取得元モード（S7-B2）。
+    /// 変更時に UserDefaults に rawValue (String) で同期する。
+    /// 設定変更はアプリ再起動後に PlaceProvider の差し替えに反映される（S7-B3 の責務）。
+    var placeProviderMode: PlaceProviderMode {
+        didSet {
+            guard placeProviderMode != oldValue else { return }
+            defaults.set(placeProviderMode.rawValue, forKey: Keys.placeProviderMode)
+        }
+    }
+
     /// DB 自動消去のしきい値（GB）（S6-004）。
     /// この値を超えたとき、古い日付の TripRecord から削除を行う。
     /// 既定は 1.0 GB。0.1 未満は 0.1 にフォールバックして保存する。
@@ -322,6 +358,15 @@ final class AppSettings {
         // bool(forKey:) は未設定時に false を返すため、ここでは object(forKey:) で未設定判定不要
         // （既定値も false のため同等）。
         self.wasTracking = defaults.bool(forKey: Keys.wasTracking)
+
+        // S7-B2: お店情報の取得元モード。
+        // 未設定・不正 rawValue はデフォルト .automatic にフォールバック（クラッシュしない）。
+        if let raw = defaults.string(forKey: Keys.placeProviderMode),
+           let mode = PlaceProviderMode(rawValue: raw) {
+            self.placeProviderMode = mode
+        } else {
+            self.placeProviderMode = Self.defaultPlaceProviderMode
+        }
     }
 
     // MARK: - Helpers

@@ -143,4 +143,33 @@ final class AppSettingsTests: XCTestCase {
         let settings = AppSettings(defaults: defaults)
         XCTAssertNil(settings.cloudProviderKind)
     }
+
+    // MARK: - S7-B2: placeProviderMode 永続化・デフォルト・不正値フォールバック
+
+    /// テスト 1: placeProviderMode の永続化往復（.google を設定 → 別インスタンスで .google が復元される）。
+    func test_placeProviderMode_persistsAcrossInstances() {
+        let first = AppSettings(defaults: defaults)
+        first.placeProviderMode = .google
+
+        let second = AppSettings(defaults: defaults)
+        XCTAssertEqual(second.placeProviderMode, .google,
+                       "placeProviderMode = .google を設定後、新規インスタンスで .google が復元されること")
+    }
+
+    /// テスト 2: UserDefaults 未設定状態で AppSettings を生成すると placeProviderMode は .automatic。
+    func test_placeProviderMode_defaultIsAutomatic_whenStorageIsEmpty() {
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.placeProviderMode, AppSettings.defaultPlaceProviderMode,
+                       "初期状態の placeProviderMode は .automatic であること")
+        XCTAssertEqual(settings.placeProviderMode, .automatic,
+                       "デフォルト値は .automatic であること")
+    }
+
+    /// テスト 3: 不正な rawValue が UserDefaults にある場合 → .automatic にフォールバック（クラッシュしない）。
+    func test_placeProviderMode_invalidRawValue_fallsBackToAutomatic() {
+        defaults.set("invalid", forKey: AppSettings.Keys.placeProviderMode)
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.placeProviderMode, .automatic,
+                       "不正な rawValue は .automatic にフォールバックすること")
+    }
 }

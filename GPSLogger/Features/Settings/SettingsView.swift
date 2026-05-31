@@ -79,6 +79,7 @@ struct SettingsView: View {
             recordingModeSection
             calendarSyncSection
             dataSection
+            placeProviderSection
             apiBudgetSection
         }
         .navigationTitle("設定")
@@ -380,6 +381,30 @@ struct SettingsView: View {
     /// S5-004: 「プロバイダ未選択時は Toggle を disable」の受け入れ条件に対応。
     private var cloudSyncToggleEnabled: Bool {
         settings.cloudProviderKind != nil
+    }
+
+    // MARK: - お店情報の取得元セクション（S7-B2）
+
+    @ViewBuilder
+    private var placeProviderSection: some View {
+        Section {
+            Picker("取得元モード", selection: $settings.placeProviderMode) {
+                ForEach(PlaceProviderMode.allCases, id: \.self) { mode in
+                    Text(mode.displayName).tag(mode)
+                }
+            }
+            .accessibilityIdentifier("place_provider_mode_picker")
+
+            Text("地方では Google が圧倒的に強いです。「自動」を選ぶと Google で見つからない時に Apple が代わりに探します。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            Text("※ 設定変更はアプリ再起動後に反映されます")
+                .font(.footnote)
+                .foregroundStyle(.orange)
+        } header: {
+            Text("お店情報の取得元")
+        }
     }
 
     // MARK: - API 使用状況セクション（S7-A2）
