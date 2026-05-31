@@ -24,7 +24,7 @@
   - ApiUsageBudgetService 統合（canUse=false で URLSession 呼ばず nil / record で加算）
   - 単体テスト 4 件（正常 / 上限到達 / HTTP エラー / 空応答）
 
-- [x] **S7-B2** (#61): 設定画面「お店情報の取得元」切替 UI 追加（Apple / Google / 自動） → **dev-2** / Done（コミット: TBD）
+- [x] **S7-B2** (#61): 設定画面「お店情報の取得元」切替 UI 追加（Apple / Google / 自動） → **dev-2** / Done（コミット: 986e304）
   - `AppSettings.placeProviderMode: PlaceProviderMode` 追加（enum String / デフォルト .automatic）
   - SettingsView に「お店情報の取得元」セクション追加（「API 使用状況」の上）
   - Picker 3 択 + 説明文「自動 = Google 優先、失敗時に Apple に切替（地方店舗のカバレッジ最大化）」
