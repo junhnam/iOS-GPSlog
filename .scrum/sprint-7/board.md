@@ -48,7 +48,7 @@
 
 ## Done
 
-- [x] **S7-B1** (#60): GooglePlacesProvider 実装（Places API New Nearby Search + FieldMask + ApiUsageBudgetService 統合） → **dev-1** / Done（コミット: 未確定）
+- [x] **S7-B1** (#60): GooglePlacesProvider 実装（Places API New Nearby Search + FieldMask + ApiUsageBudgetService 統合） → **dev-1** / Done（コミット: 106d8ab）
   - `GPSLogger/Services/Place/GooglePlacesProvider.swift`（新規 / PlaceProviderProtocol 準拠 / struct Sendable / GooglePlacesHTTPClient 抽象化 / LiveGooglePlacesHTTPClient 実装）
   - `GPSLoggerTests/Services/Place/GooglePlacesProviderTests.swift`（新規 / 6テストケース）
   - pbxproj に Place グループ（プロダクト） + Services/Place グループ（テスト）登録済み
