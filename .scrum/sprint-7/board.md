@@ -30,7 +30,7 @@
   - Picker 3 択 + 説明文「自動 = Google 優先、失敗時に Apple に切替（地方店舗のカバレッジ最大化）」
   - 単体テスト 7 件追加（AppSettingsTests 3 件 + SettingsViewPlaceProviderSectionTests 4 件）
 
-- [x] ~~**S7-B3** (#62): AppDependencyContainer に GooglePlacesProvider 接続 + 自動フォールバック実装 → **dev-1** / Done（コミット: TBD）~~
+- [x] ~~**S7-B3** (#62): AppDependencyContainer に GooglePlacesProvider 接続 + 自動フォールバック実装 → **dev-1** / Done（コミット: 20eb056）~~
   - 新規 `GPSLogger/Services/Place/CompositePlaceProvider.swift`（primary: Google → fallback: Apple）
   - `GPSLogger/App/AppDependencyContainer.swift`（placeProviderMode 分岐ロジック追加）
   - `GPSLoggerTests/Services/Place/CompositePlaceProviderTests.swift`（新規 / 3テストケース）
@@ -238,7 +238,7 @@
 |---|---|---|
 | チケット完了率（Phase A + A.5） | 6/6 (100%) | **6/6 (100% / Phase A + A.5 コード完了)** |
 | チケット完了率（Phase A.6） | 1/1 (100%) | **1/1 (100% / S7-A7 Done)** |
-| チケット完了率（Phase B） | 3/3 (100%) | **0/3 (0% / 起票完了 / Dev 着手待ち)** |
+| チケット完了率（Phase B） | 3/3 (100%) | **3/3 (100% / Phase B complete)** |
 | ユニットテスト pass 数 | 約 326〜327 件（318 + S7-B1 4 + S7-B2 4 + S7-B3 6〜7） | **318/318（Phase A.6 コード完了時点）** |
 | ビルド warning | 0 | **0（Phase A.6 コード完了時点）** |
 | ビルド error | 0 | **0（Phase A.6 コード完了時点）** |
