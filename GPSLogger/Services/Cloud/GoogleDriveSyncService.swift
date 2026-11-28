@@ -83,12 +83,14 @@ actor GoogleDriveSyncService: CloudStorageProvider {
             throw CloudStorageError.unknown(message: "OAuth クライアント ID 未設定（Info.plist の GoogleDriveOAuthClientID を確認してください）")
         }
         let pkce: GoogleDrivePKCEPair = self.pkceGenerator.generate()
+        let state = Self.generateOAuthState()
         let redirectURI: String = self.clientIDProvider.redirectURI()
         let callbackScheme: String = self.clientIDProvider.callbackScheme()
         let authURL = Self.buildAuthorizationURL(
             clientID: clientID,
             redirectURI: redirectURI,
-            codeChallenge: pkce.codeChallenge
+            codeChallenge: pkce.codeChallenge,
+            state: state
         )
 
         // 2. WebAuth 起動（MainActor 必須）
@@ -102,8 +104,8 @@ actor GoogleDriveSyncService: CloudStorageProvider {
             throw CloudStorageError.unknown(message: "OAuth Web セッション失敗: \(error.localizedDescription)")
         }
 
-        guard let code = Self.extractCode(from: callbackURL) else {
-            throw CloudStorageError.unknown(message: "認可コードの取得に失敗しました")
+        guard let code = Self.extractCode(from: callbackURL, expectedState: state) else {
+            throw CloudStorageError.unknown(message: "認可コードの取得または state 検証に失敗しました")
         }
 
         // 3. actor 隔離部分でトークン交換 + Keychain 保存
@@ -190,12 +192,23 @@ actor GoogleDriveSyncService: CloudStorageProvider {
         }
     }
 
-    /// 認証フローの URL 組み立て（PKCE）。
+    /// CSRF 対策用のランダム state 値を生成する（32 バイト hex）。
+    static func generateOAuthState() -> String {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        if status == errSecSuccess {
+            return bytes.map { String(format: "%02x", $0) }.joined()
+        }
+        return UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    }
+
+    /// 認証フローの URL 組み立て（PKCE + state）。
     static func buildAuthorizationURL(clientID: String,
                                       redirectURI: String,
-                                      codeChallenge: String) -> URL {
+                                      codeChallenge: String,
+                                      state: String? = nil) -> URL {
         var components = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
-        components.queryItems = [
+        var items = [
             URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "redirect_uri", value: redirectURI),
             URLQueryItem(name: "response_type", value: "code"),
@@ -205,13 +218,24 @@ actor GoogleDriveSyncService: CloudStorageProvider {
             URLQueryItem(name: "access_type", value: "offline"),
             URLQueryItem(name: "prompt", value: "consent")
         ]
+        if let state, !state.isEmpty {
+            items.append(URLQueryItem(name: "state", value: state))
+        }
+        components.queryItems = items
         return components.url!
     }
 
-    /// コールバック URL（gpsl ogger://oauth?code=...）から code を取り出す。
-    static func extractCode(from url: URL) -> String? {
+    /// コールバック URL（gpslogger://oauth?code=...&state=...）から code を取り出す。
+    /// expectedState を渡した場合、コールバックの state と完全一致しなければ nil を返す（CSRF 防御）。
+    static func extractCode(from url: URL, expectedState: String? = nil) -> String? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             return nil
+        }
+        if let expectedState {
+            guard let returnedState = components.queryItems?.first(where: { $0.name == "state" })?.value,
+                  returnedState == expectedState else {
+                return nil
+            }
         }
         return components.queryItems?.first(where: { $0.name == "code" })?.value
     }
@@ -593,10 +617,16 @@ struct LiveGoogleDriveHTTPClient: GoogleDriveHTTPClient {
         return body
     }
 
+    private static let formURLEncodeAllowed: CharacterSet = {
+        var set = CharacterSet.alphanumerics
+        set.insert(charactersIn: "-._~")
+        return set
+    }()
+
     static func formURLEncoded(_ params: [String: String]) -> String {
         params.map { key, value in
-            let encodedKey = key.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? key
-            let encodedValue = value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+            let encodedKey = key.addingPercentEncoding(withAllowedCharacters: Self.formURLEncodeAllowed) ?? key
+            let encodedValue = value.addingPercentEncoding(withAllowedCharacters: Self.formURLEncodeAllowed) ?? value
             return "\(encodedKey)=\(encodedValue)"
         }.joined(separator: "&")
     }
@@ -661,6 +691,7 @@ actor KeychainGoogleDriveTokenStore: GoogleDriveTokenStoring {
         ]
         SecItemDelete(query as CFDictionary)
         query[kSecValueData as String] = data
+        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(query as CFDictionary, nil)
         guard status == errSecSuccess else {
             throw CloudStorageError.keychainFailure(message: "Keychain 書き込み失敗 (status=\(status))")

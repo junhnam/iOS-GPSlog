@@ -25,6 +25,7 @@ struct CSVExportingAdapter: CSVExporting {
 
     func csvData(for trip: TripRecord) throws -> Data {
         let url = try service.exportTripRecord(trip)
+        defer { try? FileManager.default.removeItem(at: url) }
         return try Data(contentsOf: url)
     }
 }

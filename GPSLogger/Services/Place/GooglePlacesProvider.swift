@@ -118,6 +118,9 @@ struct GooglePlacesProvider: PlaceProviderProtocol {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(apiKey, forHTTPHeaderField: "X-Goog-Api-Key")
+        if let bundleID = Bundle.main.bundleIdentifier, !bundleID.isEmpty {
+            request.setValue(bundleID, forHTTPHeaderField: "X-Ios-Bundle-Identifier")
+        }
         // FieldMask 必須: 指定漏れは全フィールド料金になるため省略禁止
         request.setValue(Self.fieldMask, forHTTPHeaderField: "X-Goog-FieldMask")
 
